@@ -1,0 +1,27 @@
+{
+  "name": "horrorx-uaks",
+  "version": "0.1.0",
+  "description": "horrorxUAKS - HorrorX Unified API Key System. One OpenAI-compatible endpoint in front of every provider key you own, with key rotation, fallback routes, Firebase sync, a Cloudflare tunnel and a web UI.",
+  "type": "module",
+  "bin": {
+    "uaks": "bin/uaks.js"
+  },
+  "main": "src/index.js",
+  "scripts": {
+    "start": "node bin/uaks.js start",
+    "tunnel": "node bin/uaks.js start --tunnel",
+    "doctor": "node bin/uaks.js doctor",
+    "test": "node --test"
+  },
+  "engines": {
+    "node": ">=18.17"
+  },
+  "peerDependencies": {
+    "firebase-admin": "^13.0.0"
+  },
+  "peerDependenciesMeta": {
+    "firebase-admin": {
+      "optional": true
+    }
+  }
+}

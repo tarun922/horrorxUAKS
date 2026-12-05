@@ -1,0 +1,265 @@
+import { HttpError, clip, safeJson } from "../util.js";
+import { cooldownFromHeaders } from "./pool.js";
+import { VERSION } from "../app.js";
+
+const NOKEY = { id: "nokey", label: "no key", sealed: null };
+const DECODER = new TextDecoder();
+
+/** model string -> ordered list of {provider, model} targets.
+ *  Accepts a route name, "provider/model", or a comma separated list of either ("groq/a,openrouter/b"). */
+export function resolveChain(app, modelStr) {
+  const raw = String(modelStr ?? "").trim();
+  if (!raw) throw new HttpError(400, "Missing `model`. Use a route name or provider/model.", { code: "model_required" });
+  const chain = [];
+  const expand = (name) => {
+    const alias = app.aliases.get(name);
+    if (alias && alias.enabled !== false) {
+      let t = alias.targets.map((x) => ({ provider: x.provider, model: x.model, via: alias.id }));
+      if (alias.strategy === "balance" && t.length > 1) {
+        const n = app.rr.get(alias.id) || 0;
+        app.rr.set(alias.id, n + 1);
+        const s = n % t.length;
+        t = [...t.slice(s), ...t.slice(0, s)];
+      }
+      chain.push(...t);
+      return true;
+    }
+    const i = name.indexOf("/");
+    if (i > 0 && app.providers.has(name.slice(0, i))) {
+      chain.push({ provider: name.slice(0, i), model: name.slice(i + 1), via: null });
+      return true;
+    }
+    return false;
+  };
+  const unknown = raw
+    .split(",")
+    .map((s) => s.trim())
+    .filter(Boolean)
+    .filter((p) => !expand(p));
+  if (unknown.length) {
+    const fb = app.settings.fallbackAlias;
+    if (!chain.length && fb && expand(fb)) {
+      /* the fallback route answers for names nobody configured */
+    } else {
+      const routes = [...app.aliases.keys()];
+      const provs = [...app.providers.keys()];
+      throw new HttpError(
+        404,
+        `Unknown model "${unknown[0]}". Use a route name (${routes.join(", ") || "none yet"}) or provider/model with a provider from: ${provs.join(", ") || "none yet"}.`,
+        { code: "model_not_found" }
+      );
+    }
+  }
+  const seen = new Set();
+  return chain.filter((t) => {
+    const k = `${t.provider}\u0000${t.model}`;
+    if (seen.has(k)) return false;
+    seen.add(k);
+    return true;
+  });
+}
+
+function classify(status) {
+  if (status === 429) return "ratelimit";
+  if (status === 401) return "auth";
+  if (status === 402) return "quota";
+  if (status === 403) return "forbidden";
+  if (status === 408 || status === 425 || status >= 500) return "server";
+  return "client";
+}
+
+function failure(status, text, headers) {
+  const kind = classify(status);
+  const j = safeJson(text);
+  const message = (typeof j?.error === "string" ? j.error : j?.error?.message) || j?.message || clip(text, 200) || `HTTP ${status}`;
+  const out = { kind, status, message: clip(message, 300), body: text, headers };
+  if (kind === "ratelimit") {
+    out.retryAfterMs = cooldownFromHeaders(headers);
+    out.daily = /per[- ]day|daily|requests per day|\bRPD\b|quota/i.test(text);
+  }
+  return out;
+}
+
+/** some providers answer 200 and put the error in the first event / body */
+function sniffError(text) {
+  const m = text.match(/^\s*(?:data:\s*)?(\{[^\n]*)/);
+  if (!m) return null;
+  const j = safeJson(m[1]);
+  if (!j || !j.error || j.choices) return null;
+  const code = Number(j.error.code ?? j.error.status);
+  return { status: code >= 400 && code < 600 ? code : 502 };
+}
+
+function usageOf(textOrBuf) {
+  const t = typeof textOrBuf === "string" ? textOrBuf : textOrBuf.toString("utf8");
+  const num = (k) => {
+    const all = [...t.matchAll(new RegExp(`"${k}"\\s*:\\s*(\\d+)`, "g"))];
+    return all.length ? Number(all[all.length - 1][1]) : null;
+  };
+  const total = num("total_tokens");
+  const prompt = num("prompt_tokens");
+  const completion = num("completion_tokens");
+  return total == null && prompt == null ? null : { prompt, completion, total: total ?? (prompt || 0) + (completion || 0) };
+}
+
+async function tryOnce(app, provider, key, target, path, body, ctx) {
+  const st = app.settings;
+  let secret = "";
+  if (key !== NOKEY) {
+    try {
+      secret = app.secretFor(key);
+    } catch (e) {
+      return { kind: "local", status: 0, message: e.message };
+    }
+  }
+  const payload = { ...body, model: target.model };
+  for (const p of provider.dropParams || []) delete payload[p];
+  const headers = {
+    ...app._authHeaders(provider, secret),
+    "content-type": "application/json",
+    accept: ctx.stream ? "text/event-stream" : "application/json",
+  };
+  const ac = new AbortController();
+  const onAbort = () => ac.abort(new Error("client_gone"));
+  ctx.signal?.addEventListener("abort", onAbort, { once: true });
+  const timeoutMs = ctx.stream ? st.firstByteTimeoutMs : st.totalTimeoutMs;
+  const timer = setTimeout(() => ac.abort(new Error("timeout")), timeoutMs);
+  try {
+    const res = await fetch(provider.baseUrl + path, { method: "POST", headers, body: JSON.stringify(payload), signal: ac.signal });
+    if (!res.ok) {
+      const text = await res.text().catch(() => "");
+      return failure(res.status, text, res.headers);
+    }
+    const ct = res.headers.get("content-type") || "";
+    if (ctx.stream && /text\/event-stream/i.test(ct) && res.body) {
+      const reader = res.body.getReader();
+      const first = await reader.read();
+      if (first.done || !first.value?.length) return { kind: "server", status: 502, message: "The provider sent an empty stream." };
+      const text = DECODER.decode(first.value);
+      const bad = sniffError(text);
+      if (bad) {
+        reader.cancel().catch(() => {});
+        return failure(bad.status, text, res.headers);
+      }
+      return { kind: "ok", stream: true, status: res.status, reader, first: Buffer.from(first.value) };
+    }
+    const buf = Buffer.from(await res.arrayBuffer());
+    if (/json/i.test(ct) && buf.length < 256 * 1024) {
+      const j = safeJson(buf.toString("utf8"));
+      if (j?.error && !j.choices && !j.data && !j.output) {
+        const code = Number(j.error.code ?? j.error.status);
+        return failure(code >= 400 && code < 600 ? code : 502, buf.toString("utf8"), res.headers);
+      }
+    }
+    return { kind: "ok", stream: false, status: res.status, contentType: ct || "application/json", buf, usage: usageOf(buf.subarray(-8192)) };
+  } catch (e) {
+    if (ctx.signal?.aborted) throw new HttpError(499, "Client closed the request.", { code: "client_closed" });
+    const timedOut = /timeout/i.test(String(e?.message)) || e?.name === "TimeoutError" || e?.name === "AbortError";
+    return { kind: "network", status: 0, message: timedOut ? `No response within ${Math.round(timeoutMs / 1000)}s.` : `Connection failed: ${e.cause?.code || e.message}` };
+  } finally {
+    clearTimeout(timer);
+    ctx.signal?.removeEventListener("abort", onAbort);
+  }
+}
+
+/** Runs one request through the chain: rotate keys, then fall through to the next target. */
+export async function dispatch(app, { path, body, signal, stream = false }) {
+  const chain = resolveChain(app, body.model);
+  const attempts = [];
+  let last = null;
+  for (const target of chain) {
+    const provider = app.providers.get(target.provider);
+    if (!provider || provider.enabled === false) {
+      attempts.push({ provider: target.provider, model: target.model, skipped: "provider disabled" });
+      continue;
+    }
+    if (app.pool.breakerOpen(provider.id)) {
+      attempts.push({ provider: provider.id, model: target.model, skipped: "provider is cooling down after repeated failures" });
+      continue;
+    }
+    const keys = provider.authStyle === "none" ? [NOKEY] : app.pool.pick(provider.id, target.model, app.settings.keyStrategy);
+    if (!keys.length) {
+      attempts.push({ provider: provider.id, model: target.model, skipped: "no usable key (all disabled or cooling down)" });
+      continue;
+    }
+    let serverErrors = 0;
+    for (const key of keys.slice(0, app.settings.maxKeyAttempts)) {
+      if (signal?.aborted) throw new HttpError(499, "Client closed the request.", { code: "client_closed" });
+      const t0 = Date.now();
+      const out = await tryOnce(app, provider, key, target, path, body, { signal, stream });
+      const a = { provider: provider.id, model: target.model, key: key.label, status: out.status, kind: out.kind, ms: Date.now() - t0, message: out.kind === "ok" ? undefined : out.message };
+      attempts.push(a);
+      if (out.kind === "ok") {
+        if (key !== NOKEY) app.pool.ok(key.id);
+        app.pool.providerOk(provider.id);
+        return { out, attempts, target, provider, key };
+      }
+      last = out;
+      if (key !== NOKEY) app.pool.fail(key.id, target.model, provider.id, out);
+      else if (out.kind === "server" || out.kind === "network") app.pool.providerFail(provider.id);
+      if (out.kind === "client") break; // the request itself is the problem here: try the next target
+      if ((out.kind === "server" || out.kind === "network") && ++serverErrors >= 2) break;
+    }
+  }
+  throw buildFailure(app, chain, attempts, last);
+}
+
+function buildFailure(app, chain, attempts, last) {
+  const real = attempts.filter((a) => !a.skipped);
+  const pub = attempts.map((a) => ({ provider: a.provider, model: a.model, status: a.status ?? null, kind: a.kind || null, skipped: a.skipped || null }));
+  let soonest = Infinity;
+  for (const t of chain) soonest = Math.min(soonest, app.pool.soonest(t.provider, t.model));
+  const retry = Number.isFinite(soonest) && soonest > 0 ? { "retry-after": String(Math.max(1, Math.ceil(soonest / 1000))) } : null;
+  if (!real.length) {
+    return new HttpError(503, `No upstream is available for "${chain[0]?.via || chain[0]?.provider || "this model"}": ${attempts.map((a) => `${a.provider} (${a.skipped})`).join("; ")}.`, {
+      type: "api_error",
+      code: "no_upstream_available",
+      headers: retry,
+      extra: { attempts: pub },
+    });
+  }
+  if (real.every((a) => a.kind === "ratelimit")) {
+    return new HttpError(429, "Every key for this route is rate limited right now. Retry shortly.", { type: "rate_limit_error", code: "all_keys_rate_limited", headers: retry, extra: { attempts: pub } });
+  }
+  if (chain.length === 1 && last?.kind === "client") {
+    const e = new HttpError(last.status, last.message, { type: "invalid_request_error", code: "upstream_rejected_request", extra: { attempts: pub } });
+    e.rawBody = last.body;
+    return e;
+  }
+  return new HttpError(502, `All upstream attempts failed. Last error: ${last?.message || "unknown"}`, { type: "api_error", code: "all_upstreams_failed", headers: retry, extra: { attempts: pub } });
+}
+
+/** copies an upstream event stream to the client; resolves with token usage when the provider reported it */
+export async function pumpStream(out, res) {
+  const { reader, first } = out;
+  let tail = Buffer.from(first).subarray(-4096);
+  let closed = res.destroyed;
+  const closedP = new Promise((r) => res.once("close", () => { closed = true; r(); }));
+  try {
+    res.write(first);
+    for (;;) {
+      const { done, value } = await Promise.race([reader.read(), closedP.then(() => ({ done: true }))]);
+      if (done || closed) break;
+      const b = Buffer.from(value);
+      tail = Buffer.concat([tail, b]).subarray(-4096);
+      if (!res.write(b)) await Promise.race([new Promise((r) => res.once("drain", r)), closedP]);
+    }
+    if (!closed) res.end();
+  } catch (e) {
+    if (!closed) {
+      res.write(`data: ${JSON.stringify({ error: { message: `The provider interrupted the stream: ${e.message}`, type: "api_error", code: "stream_interrupted" } })}\n\n`);
+      res.write("data: [DONE]\n\n");
+      res.end();
+    }
+  } finally {
+    reader.cancel().catch(() => {});
+  }
+  return { usage: usageOf(tail), clientClosed: closed };
+}
+
+export const uaksHeaders = (r) => ({
+  "x-uaks-provider": r.provider.id,
+  "x-uaks-model": r.target.model,
+  "x-uaks-attempts": String(r.attempts.length),
+  "x-uaks-version": VERSION,
+});
