@@ -2,6 +2,27 @@
   "name": "horrorx-uaks",
   "version": "0.1.0",
   "description": "horrorxUAKS - HorrorX Unified API Key System. One OpenAI-compatible endpoint in front of every provider key you own, with key rotation, fallback routes, Firebase sync, a Cloudflare tunnel and a web UI.",
+  "license": "MIT",
+  "homepage": "https://tarun922.github.io/horrorxUAKS",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/tarun922/horrorxUAKS.git"
+  },
+  "bugs": {
+    "url": "https://github.com/tarun922/horrorxUAKS/issues"
+  },
+  "keywords": [
+    "llm",
+    "openai-compatible",
+    "api-gateway",
+    "api-keys",
+    "key-rotation",
+    "fallback",
+    "firebase",
+    "cloudflare-tunnel",
+    "ai-agents",
+    "proxy"
+  ],
   "type": "module",
   "bin": {
     "uaks": "bin/uaks.js"
@@ -11,7 +32,11 @@
     "start": "node bin/uaks.js start",
     "tunnel": "node bin/uaks.js start --tunnel",
     "doctor": "node bin/uaks.js doctor",
-    "test": "node --test"
+    "test": "node --test",
+    "docs": "node scripts/gen-providers-doc.mjs",
+    "site": "node site/build.mjs",
+    "screenshots": "python3 scripts/capture-screenshots.py",
+    "set-repo": "node scripts/set-repo.mjs"
   },
   "engines": {
     "node": ">=18.17"

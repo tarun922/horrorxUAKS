@@ -1,0 +1,55 @@
+name: Provider request
+description: Ask for a new provider preset, or report a wrong base URL
+title: "[Provider]: "
+labels: ["provider"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        UAKS supports providers that serve `/chat/completions` in the OpenAI format. Pull requests are welcome too: see "Adding a provider" in CONTRIBUTING.md.
+  - type: input
+    id: name
+    attributes:
+      label: Provider name
+    validations:
+      required: true
+  - type: input
+    id: docs
+    attributes:
+      label: Link to the provider's API documentation
+    validations:
+      required: true
+  - type: input
+    id: base
+    attributes:
+      label: Base URL
+      description: The documented chat completions endpoint without the final /chat/completions.
+      placeholder: https://api.example.com/v1
+    validations:
+      required: true
+  - type: input
+    id: keys
+    attributes:
+      label: Where do people create an API key?
+      placeholder: https://example.com/settings/keys
+  - type: dropdown
+    id: free
+    attributes:
+      label: Does it have a free tier or free models?
+      options: ["Yes", "No", "Not sure"]
+  - type: input
+    id: model
+    attributes:
+      label: An example model name
+  - type: textarea
+    id: notes
+    attributes:
+      label: Anything unusual?
+      description: A different auth header, a required header, fields it rejects, a placeholder in the URL.
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Checks
+      options:
+        - label: It serves /chat/completions in the OpenAI format.
+          required: true

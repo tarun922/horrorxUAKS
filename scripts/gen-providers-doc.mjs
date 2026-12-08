@@ -1,4 +1,4 @@
-// Regenerates docs/PROVIDERS.md from src/providers/presets.js so the list and the code never drift apart.
+// Regenerates docs/providers.md from src/providers/presets.js so the list and the code never drift apart.
 //   node scripts/gen-providers-doc.mjs          write the file
 //   node scripts/gen-providers-doc.mjs --check  exit 1 if the file is out of date
 import fs from "node:fs";
@@ -38,16 +38,16 @@ export function render() {
   return out.join("\n");
 }
 
-const file = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "docs", "PROVIDERS.md");
+const file = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "docs", "providers.md");
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const text = render();
   if (process.argv.includes("--check")) {
     const cur = fs.existsSync(file) ? fs.readFileSync(file, "utf8") : "";
     if (cur !== text) {
-      console.error("docs/PROVIDERS.md is out of date. Run: node scripts/gen-providers-doc.mjs");
+      console.error("docs/providers.md is out of date. Run: node scripts/gen-providers-doc.mjs");
       process.exit(1);
     }
-    console.log("docs/PROVIDERS.md is up to date.");
+    console.log("docs/providers.md is up to date.");
   } else {
     fs.writeFileSync(file, text);
     console.log(`wrote ${file} (${PRESETS.length} presets)`);

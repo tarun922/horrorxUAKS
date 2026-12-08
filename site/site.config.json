@@ -1,0 +1,8 @@
+{
+  "name": "horrorxUAKS",
+  "heading": "Make any agent work infinitely",
+  "description": "horrorxUAKS is an open-source gateway that puts one OpenAI-compatible address in front of every AI provider key you own. It rotates keys, backs off on rate limits and falls back across providers, so your agent never stops.",
+  "repo": "tarun922/horrorxUAKS",
+  "branch": "main",
+  "siteUrl": ""
+}

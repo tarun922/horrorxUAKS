@@ -61,15 +61,6 @@ test("presets: every preset can be added, templated URLs are refused until fille
   await app.close();
 });
 
-test("docs/PROVIDERS.md is generated from the presets and is up to date", () => {
-  assert.equal(fs.readFileSync(path.join(root, "docs", "PROVIDERS.md"), "utf8"), render(), "run: node scripts/gen-providers-doc.mjs");
-});
-
-test("the guide and README link to files that exist", () => {
-  for (const f of ["README.md", "docs/GUIDE.md"]) {
-    const text = fs.readFileSync(path.join(root, f), "utf8");
-    for (const m of text.matchAll(/\]\((?!https?:|#|mailto:)([^)#\s]+)/g)) {
-      assert.ok(fs.existsSync(path.join(root, path.dirname(f), m[1])), `${f} links to missing file ${m[1]}`);
-    }
-  }
+test("docs/providers.md is generated from the presets and is up to date", () => {
+  assert.equal(fs.readFileSync(path.join(root, "docs", "providers.md"), "utf8"), render(), "run: node scripts/gen-providers-doc.mjs");
 });

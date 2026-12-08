@@ -1,0 +1,52 @@
+// Page order and sidebar groups. `src` is a path from the repository root; `slug` is the page's address.
+export const NAV = [
+  {
+    title: "Start",
+    items: [
+      { src: "docs/getting-started.md", slug: "getting-started" },
+      { src: "docs/concepts.md", slug: "how-it-works" },
+      { src: "docs/recipes.md", slug: "recipes" },
+    ],
+  },
+  {
+    title: "Use it",
+    items: [
+      { src: "docs/web-ui.md", slug: "web-ui" },
+      { src: "docs/providers.md", slug: "providers" },
+      { src: "docs/routes.md", slug: "routes" },
+      { src: "docs/clients.md", slug: "clients" },
+      { src: "docs/connect-agents.md", slug: "connect-agents" },
+    ],
+  },
+  {
+    title: "Run it",
+    items: [
+      { src: "docs/firebase.md", slug: "firebase" },
+      { src: "docs/cloudflare-tunnel.md", slug: "cloudflare-tunnel" },
+      { src: "docs/deployment.md", slug: "deployment" },
+      { src: "docs/configuration.md", slug: "configuration" },
+      { src: "docs/cli.md", slug: "cli" },
+    ],
+  },
+  {
+    title: "Reference",
+    items: [
+      { src: "docs/http-api.md", slug: "http-api" },
+      { src: "docs/admin-api.md", slug: "admin-api" },
+      { src: "docs/troubleshooting.md", slug: "troubleshooting" },
+      { src: "docs/security.md", slug: "security" },
+      { src: "docs/architecture.md", slug: "architecture" },
+      { src: "docs/faq.md", slug: "faq" },
+    ],
+  },
+  {
+    title: "Project",
+    items: [
+      { src: "CONTRIBUTING.md", slug: "contributing" },
+      { src: "CODE_OF_CONDUCT.md", slug: "code-of-conduct" },
+      { src: "SECURITY.md", slug: "security-policy" },
+      { src: "CHANGELOG.md", slug: "changelog" },
+      { src: "docs/maintaining.md", slug: "maintaining" },
+    ],
+  },
+];
