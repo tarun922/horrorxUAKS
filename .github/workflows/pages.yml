@@ -25,7 +25,7 @@ jobs:
           cache: npm
           cache-dependency-path: site/package-lock.json
       - id: pages
-        uses: actions/configure-pages@v5
+        uses: actions/configure-pages@v6
       - run: npm ci --prefix site
       - name: Build the website
         run: node site/build.mjs
