@@ -40,9 +40,21 @@ UAKS replaces `model` with the real upstream name and sends the provider's key. 
 
 ## Streaming
 
-Set `"stream": true`. UAKS returns `text/event-stream` and copies the provider's events through unchanged. It checks the **first chunk** for an error hidden in a 200 response, so fallback still works. After the first byte reaches you the stream is committed to one provider; if it is interrupted you get a final `data:` event with an error followed by `data: [DONE]`.
+Set `"stream": true`. UAKS returns `text/event-stream`, and `stream_options` (for example `{"include_usage": true}`) reaches the provider untouched. Three things make it dependable:
 
-If the client disconnects, the request to the provider is cancelled.
+1. **Events pass through unchanged.** UAKS reads the **first chunk** before it commits, so an error hidden in a 200 response still triggers fallback. After the first byte reaches you, the stream belongs to one provider. If it is interrupted you get a final `data:` event with an error, then `data: [DONE]`. If the client disconnects, the request to the provider is cancelled.
+2. **Providers that cannot stream still work.** If you ask for a stream and the provider answers with one finished completion, UAKS turns it into events: a role chunk, the text in small pieces (and `reasoning_content`, if present), tool calls with their full arguments, a finish chunk, a usage chunk if you asked for it with `stream_options.include_usage`, and `[DONE]`. The response carries `x-uaks-stream: simulated`. It works for `chat/completions` and legacy `completions`.
+3. **Keep-alive while waiting.** If nothing has arrived after the keep-alive interval (15 seconds by default, see **Settings**), UAKS commits the response and sends a comment line (`: uaks keep-alive`) every few seconds until the provider answers. This stops tunnels and proxies, which cut idle connections after about 100 seconds, from killing a request while UAKS tries the next key. Comments are ignored by every SSE client.
+
+Because the status code is already `200` once keep-alive has started, a failure after that point is delivered as an event instead of an HTTP error:
+
+```text
+data: {"error":{"message":"All upstream attempts failed. ...","type":"api_error","code":"all_upstreams_failed", ...}}
+
+data: [DONE]
+```
+
+Fast failures (before the interval) still return a normal HTTP error status. The `x-uaks-*` headers cannot be sent after keep-alive has started; a comment line such as `: uaks provider=groq model=llama-3.3-70b-versatile attempts=2` carries the same information. Set the interval to `0` to turn keep-alive off.
 
 ## Response headers
 

@@ -74,7 +74,7 @@ curl -X PUT http://127.0.0.1:8787/admin/api/aliases/auto \
 
 ## Settings
 
-`PUT /admin/api/settings` with any of `keyStrategy`, `maxKeyAttempts`, `firstByteTimeoutMs`, `totalTimeoutMs`, `fallbackAlias`, `cors`. Returns `{ settings }`. See [Configuration](configuration.md).
+`PUT /admin/api/settings` with any of `keyStrategy`, `maxKeyAttempts`, `firstByteTimeoutMs`, `totalTimeoutMs`, `streamKeepAliveSeconds`, `fallbackAlias`, `cors`. Returns `{ settings }`. See [Configuration](configuration.md).
 
 ## Try and verify
 
@@ -82,6 +82,8 @@ curl -X PUT http://127.0.0.1:8787/admin/api/aliases/auto \
 |---|---|---|
 | `POST /admin/api/try` | `model`, `prompt` | `{ ok, text, provider, model, ms, attempts }`, or `{ ok: false, error, status, attempts }` |
 | `POST /admin/api/sync/verify` | | The storage verification result (see [Firebase sync](firebase.md)). |
+| `GET /admin/api/sync/local` | | `{ applicable, found, missing, counts, error }`: what this computer's local vault holds that Firebase does not have. `{ applicable: false }` when Firebase is not in use. |
+| `POST /admin/api/sync/import-local` | optional `overwrite` | Imports the local vault into Firebase and returns `{ ran, result, message }`. `400` when Firebase is not in use, `409` when the local vault cannot be unlocked. |
 
 ## Errors
 

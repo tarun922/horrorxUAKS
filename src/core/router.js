@@ -151,7 +151,7 @@ async function tryOnce(app, provider, key, target, path, body, ctx) {
         return failure(code >= 400 && code < 600 ? code : 502, buf.toString("utf8"), res.headers);
       }
     }
-    return { kind: "ok", stream: false, status: res.status, contentType: ct || "application/json", buf, usage: usageOf(buf.subarray(-8192)) };
+    return { kind: "ok", stream: false, wantsStream: !!ctx.stream, status: res.status, contentType: ct || "application/json", buf, usage: usageOf(buf.subarray(-8192)) };
   } catch (e) {
     if (ctx.signal?.aborted) throw new HttpError(499, "Client closed the request.", { code: "client_closed" });
     const timedOut = /timeout/i.test(String(e?.message)) || e?.name === "TimeoutError" || e?.name === "AbortError";

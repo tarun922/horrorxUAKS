@@ -81,6 +81,24 @@ export async function handleAdmin(app, req, res, url) {
       throw new HttpError(502, `Could not read from Firebase: ${e.message}`);
     }
   }
+  if (m === "GET" && p === "/sync/local") {
+    const lv = await app.refreshLocalVault();
+    return ok(lv ? { applicable: true, ...lv } : { applicable: false });
+  }
+  if (m === "POST" && p === "/sync/import-local") {
+    if (app.store.status.kind !== "firestore") throw new HttpError(400, "Keys are stored only on this computer, so there is nothing to import into Firebase. Set up Firebase first.");
+    const b = req.headers["content-length"] === "0" || !req.headers["content-length"] ? {} : await readJson(req);
+    try {
+      const r = await app.syncLocalVault({ overwrite: b.overwrite === true });
+      if (!r.found) return ok({ ...r, message: "There is no local vault with keys on this computer." });
+      if (r.error) throw new HttpError(409, r.error);
+      const n = (v, one, many = one + "s") => `${v} ${v === 1 ? one : many}`;
+      return ok({ ...r, message: `Imported ${n(r.result.keys, "key")}, ${n(r.result.providers, "provider")}, ${n(r.result.clients, "client key")} and ${n(r.result.aliases, "route")} into Firebase.` });
+    } catch (e) {
+      if (e instanceof HttpError) throw e;
+      throw new HttpError(502, `Could not write to Firebase: ${e.message}`);
+    }
+  }
   if (m === "PUT" && p === "/settings") return ok({ settings: await app.updateSettings(await readJson(req)) });
 
   if (m === "POST" && p === "/try") {

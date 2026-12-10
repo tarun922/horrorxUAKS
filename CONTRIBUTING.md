@@ -31,7 +31,7 @@ You need Node.js 18.17 or newer and git.
 
 ```bash
 git clone https://github.com/tarun922/horrorxUAKS.git
-cd REPO
+cd horrorxUAKS
 npm test                       # the whole suite, no install needed
 node testkit/seed.mjs          # demo gateway with fake providers, prints its address and a client key
 ```

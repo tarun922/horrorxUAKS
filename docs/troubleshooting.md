@@ -31,6 +31,10 @@ Start here, in this order:
 | `UAKS_MASTER_KEY does not match the vault` | You started with a different master key than the one that created the vault. |
 | `UAKS_MASTER_KEY is required with Firebase sync` | Run `node bin/uaks.js init`, and use the same value on every machine. |
 | `UAKS_REQUIRE_FIREBASE=1 is set, but Firebase is not configured` | Configure Firebase (see [Firebase sync](firebase.md)) or unset the variable. |
+| Everything disappeared after I switched to Firebase | Firebase is a separate, empty vault. Your keys are still in the local vault. UAKS imports them on start when Firebase is empty, or use **Settings, Import into Firebase**, or run `node bin/uaks.js migrate`. See [Firebase sync](firebase.md). |
+| A local vault exists but "could not be unlocked" | It was made with another master key. Set `UAKS_LOCAL_MASTER_KEY` to that key and import again. |
+| Streaming through the tunnel stops after about 100 seconds | The connection sat idle. Keep-alive is on by default (15 s, Settings). If you turned it off, set it back. |
+| A stream returned `200` and then an error event | The request failed after keep-alive had started, so the status was already sent. The event holds the error. |
 | `Could not reach Firebase within 20 s` | No internet, the wrong project, or Firestore is not created yet. |
 | `PERMISSION_DENIED` from Firebase | The service account belongs to another project, or the Firestore API is not enabled. |
 | `Firebase did not confirm the write` | Firebase cannot read the document back. Nothing was saved. Run `node bin/uaks.js verify`. |

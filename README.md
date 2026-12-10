@@ -29,7 +29,7 @@ You need Node.js 18.17 or newer. There is nothing to install.
 
 ```bash
 git clone https://github.com/tarun922/horrorxUAKS.git
-cd REPO
+cd horrorxUAKS
 node bin/uaks.js init     # creates .env with a master key and an admin token
 node bin/uaks.js start
 ```
@@ -51,6 +51,7 @@ Back up `UAKS_MASTER_KEY` from `.env`: it encrypts every provider key.
 
 - **Key rotation and cooldowns.** Several keys per provider, four strategies. A rate-limited key rests for the time the provider asks, and a revoked key is disabled automatically.
 - **Fallback routes.** Name a chain of models; when one fails the next answers. Works while streaming, until the first byte.
+- **Streaming that holds up.** Events pass through, providers that cannot stream are converted into a proper event stream, and keep-alive comments stop tunnels from cutting a slow request.
 - **52 providers built in**, plus any OpenAI-compatible URL: OpenRouter, AIHubMix, Groq, xAI, Xiaomi MiMo, Gemini, Z.ai GLM, Moonshot Kimi, MiniMax, Qwen, DeepSeek, GitHub Models, NVIDIA, Cloudflare Workers AI, Cerebras, and local runtimes like Ollama.
 - **A web dashboard** to add keys, build routes, create client keys and watch traffic.
 - **Client keys** per agent, revocable, with per-minute limits and model patterns.

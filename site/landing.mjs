@@ -25,7 +25,7 @@ const AZ = [
   ["P", "Providers", "Built-in presets, grouped, each with the page where you get its key.", "providers"],
   ["Q", "Quiet logs", "Prompts and replies are never stored. The log keeps only metadata, in memory.", "security"],
   ["R", "Routes", "Stable model names for your agents, plus a fallback route for names you did not plan for.", "routes"],
-  ["S", "Streaming", "Events pass through, and an error hidden in the first chunk still triggers fallback.", "how-it-works"],
+  ["S", "Streaming", "Events pass through, providers that cannot stream are converted, and keep-alive stops tunnels cutting slow requests.", "http-api"],
   ["T", "Tunnel", "A Cloudflare tunnel gives you a public address, quick or on your own domain.", "cloudflare-tunnel"],
   ["U", "UI", "A dashboard to add keys, build routes, create client keys and watch traffic live.", "web-ui"],
   ["V", "Verify", "Read your keys back from Firebase and see that each one is ciphertext.", "firebase"],

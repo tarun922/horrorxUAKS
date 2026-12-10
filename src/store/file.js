@@ -6,8 +6,9 @@ import { CachedStore, SECTIONS } from "./base.js";
 /** Local store: one JSON file (secrets inside are already encrypted). Picks up edits made by another process, e.g. the CLI. */
 export class FileStore extends CachedStore {
   static kind = "file";
-  constructor({ dir }) {
+  constructor({ dir, watch = true }) {
     super();
+    this.watchFile = watch;
     this.status.kind = "file";
     this.dir = dir;
     this.file = path.join(dir, "vault.json");
@@ -16,12 +17,14 @@ export class FileStore extends CachedStore {
   async init() {
     fs.mkdirSync(this.dir, { recursive: true, mode: 0o700 });
     this._load();
-    fs.watchFile(this.file, { interval: 1000, persistent: false }, () => {
-      if (this._diskSig() !== this.sig) {
-        this._load();
-        for (const s of SECTIONS) this.emit(s);
-      }
-    });
+    if (this.watchFile) {
+      fs.watchFile(this.file, { interval: 1000, persistent: false }, () => {
+        if (this._diskSig() !== this.sig) {
+          this._load();
+          for (const s of SECTIONS) this.emit(s);
+        }
+      });
+    }
     this.status.state = "ready";
   }
   _diskSig() {

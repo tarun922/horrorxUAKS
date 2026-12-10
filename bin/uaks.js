@@ -8,8 +8,7 @@ import { createServer } from "../src/server.js";
 import { Tunnel, findCloudflared, installCloudflared } from "../src/tunnel.js";
 import { PRESETS, GROUPS, CHECKED_ON } from "../src/providers/presets.js";
 import { newSecret } from "../src/crypto.js";
-import { FileStore } from "../src/store/file.js";
-import { migrate as migrateVault } from "../src/migrate.js";
+import { importLocalVault } from "../src/migrate.js";
 
 const argv = process.argv.slice(2);
 const flags = {};
@@ -122,6 +121,7 @@ function init() {
 
 async function start() {
   const { app, created } = await openApp();
+  await reportLocalVault(app);
   const server = createServer(app);
   await new Promise((resolve, reject) => {
     server.once("error", reject);
@@ -205,6 +205,8 @@ async function doctor() {
       const r = await app.verifyStorage();
       line(r.probe?.ok, "test document written to Firebase and read back", r.probe?.error || "");
       line(r.ok, `${r.counts.keys} provider keys in Firebase, all encrypted and readable with your master key`, r.problems?.[0] || "");
+      const lv = await app.refreshLocalVault();
+      if (lv?.found) line(!lv.error && !lv.missing?.total, lv.error ? "a local vault exists but cannot be unlocked" : lv.missing?.total ? `${lv.missing.keys} keys on this computer are not in Firebase yet` : "nothing on this computer is missing from Firebase", lv.error ? lv.error : "run: node bin/uaks.js migrate");
       await app.close();
     } catch (e) {
       line(false, "Firestore connection", e.message);
@@ -253,37 +255,50 @@ async function migrateCmd() {
     return;
   }
   bootstrap(config);
-  let localMaster = process.env.UAKS_LOCAL_MASTER_KEY || "";
-  try {
-    localMaster = localMaster || fs.readFileSync(path.join(config.dataDir, "master.key"), "utf8").trim();
-  } catch {}
-  localMaster = localMaster || config.masterKey;
-  const from = new App({ config: { ...config, store: "file", masterKey: localMaster }, store: new FileStore({ dir: config.dataDir }) });
-  try {
-    await from.init();
-  } catch (e) {
-    console.log(`${c.bad("Could not open the local vault:")} ${e.message}\nIf the local vault used a different master key, set UAKS_LOCAL_MASTER_KEY to it.`);
+  const to = new App({ config, store: createStore(config) });
+  await to.init();
+  console.log(`Copying the local vault in ${config.dataDir} to Firebase project ${to.store.status.projectId}, namespace ${config.namespace} ...`);
+  const r = await importLocalVault({ config, to, overwrite: !!flags.overwrite });
+  if (!r.found) {
+    console.log(`There is no local vault with keys in ${config.dataDir}. Nothing to copy.`);
+    await to.close();
+    return;
+  }
+  if (r.error) {
+    console.log(`${c.bad("Could not open the local vault:")} ${r.error}`);
+    await to.close();
     process.exitCode = 1;
     return;
   }
-  if (!from.keysById.size && !from.providers.size) {
-    console.log(`The local vault in ${config.dataDir} is empty. Nothing to copy.`);
-    await from.close();
-    return;
-  }
-  const to = new App({ config, store: createStore(config) });
-  await to.init();
-  console.log(`Copying from ${config.dataDir}/vault.json to Firebase project ${to.store.status.projectId}, namespace ${config.namespace} ...`);
-  const r = await migrateVault({ from, to, overwrite: !!flags.overwrite });
-  console.log(`copied: ${r.providers} providers, ${r.keys} keys, ${r.clients} client keys, ${r.aliases} routes${r.settings ? ", settings" : ""}`);
-  if (r.skipped) console.log(c.dim(`skipped ${r.skipped} that already exist in Firebase (use --overwrite to replace them)`));
-  for (const f of r.failed) console.log(`${c.bad("failed")} ${f.id}: ${f.reason}`);
+  const m = r.result;
+  console.log(`copied: ${m.providers} providers, ${m.keys} keys, ${m.clients} client keys, ${m.aliases} routes${m.settings ? ", settings" : ""}  ${c.dim(`(unlocked with ${r.source})`)}`);
+  if (m.skipped) console.log(c.dim(`skipped ${m.skipped} that already exist in Firebase (use --overwrite to replace them)`));
+  for (const f of m.failed) console.log(`${c.bad("failed")} ${f.id}: ${f.reason}`);
   console.log("\nChecking what is now in Firebase ...\n");
   const v = await to.verifyStorage();
   printVerify(v);
-  await from.close();
   await to.close();
-  process.exitCode = v.ok && !r.failed.length ? 0 : 1;
+  process.exitCode = v.ok && !m.failed.length ? 0 : 1;
+}
+
+/** Switching to Firebase starts from an empty cloud vault. Bring the keys already on this machine along instead of leaving them behind. */
+async function reportLocalVault(app) {
+  if (app.store.status.kind !== "firestore") return;
+  try {
+    const r = await app.syncLocalVault({ auto: process.env.UAKS_NO_AUTO_IMPORT !== "1" });
+    if (r.ran && r.result) {
+      const m = r.result;
+      console.log(`${c.ok("Imported your existing keys from this computer into Firebase:")} ${m.keys} keys, ${m.providers} providers, ${m.clients} client keys, ${m.aliases} routes.`);
+      console.log(c.dim(`The local copy stays in ${config.dataDir} as a backup. Delete it once you are sure everything is in Firebase (node bin/uaks.js verify).\n`));
+    } else if (r.localVault?.found && r.localVault.error) {
+      console.log(`${c.amber("Found keys on this computer that are not in Firebase, but the local vault could not be unlocked.")}\n  ${r.localVault.error}\n`);
+    } else if (r.localVault?.found && r.localVault.missing?.total) {
+      const mi = r.localVault.missing;
+      console.log(`${c.amber(`Found ${mi.keys} keys and ${mi.providers} providers on this computer that are not in Firebase.`)} Import them with  node bin/uaks.js migrate  or from Settings in the web UI.\n`);
+    }
+  } catch (e) {
+    console.log(`${c.bad("Could not check the local vault:")} ${e.message}\n`);
+  }
 }
 
 function presets() {

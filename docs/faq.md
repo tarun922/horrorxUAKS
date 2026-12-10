@@ -54,6 +54,12 @@ Stored provider keys cannot be recovered. Start a new vault and add the keys aga
 **What if a provider key leaks?**
 Revoke it at the provider, then add the new one in UAKS and remove the old one. Agents are unaffected because they use client keys.
 
+**Why did my keys disappear when I turned on Firebase?**
+They did not. Firebase is a separate vault and starts empty, while your keys are still in the local vault on your computer. UAKS now imports them automatically on start when Firebase is empty, and shows an **Import into Firebase** button in Settings otherwise. See [Firebase sync](firebase.md#you-already-had-keys-before-turning-on-firebase).
+
+**Can I use Kaggle's benchmark models (the Kaggle Model Proxy) through horrorxUAKS?**
+No, and that is deliberate. According to the comments in Kaggle's own open-source SDK, the Model Proxy token is made for developing Kaggle Benchmarks locally: it expires after two hours, needs a verified account (identity and phone), is limited to the benchmark models, and each user can have only one active token. Collecting tokens from several accounts and rotating them when one runs out of quota would defeat exactly those limits, and could cost you the accounts. Use the Model Proxy for what it is for, through `kaggle benchmarks auth` and the `kaggle-benchmarks` library. For agents, use providers that offer free tiers (see [Providers](providers.md)), or a model you host yourself and add as a **Custom** provider.
+
 ## Setup
 
 **Do I need Firebase?**
@@ -87,6 +93,9 @@ The provider rejected it with HTTP 401. Check the key on the provider's site. Tu
 
 **Why did my agent get a 404 `model_not_found`?**
 UAKS does not know the model name. Use a route name or `provider/model`, or set a fallback route in Settings.
+
+**Does streaming work?**
+Yes. Events pass straight through, with `stream_options` forwarded. If a provider cannot stream, UAKS converts its finished answer into events so your client still gets a stream. While a provider is slow it sends keep-alive comments so tunnels do not cut the connection. See [HTTP API](http-api.md#streaming).
 
 **Can streaming fall back mid-stream?**
 No. Once the first byte reaches your agent, the stream belongs to one provider. Before that, fallback works, including when a provider hides an error in a 200 response.

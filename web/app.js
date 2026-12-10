@@ -230,6 +230,9 @@ function viewOverview() {
     tunnelNote ? h("p", { class: "muted" }, tunnelNote) : null,
     h("p", { class: "summary" }, summary),
     S.providers.length && S.store.kind !== "firestore" ? h("p", { class: "muted" }, "Your keys are stored only on this computer, not in Firebase. Open Settings to see how to sync them.") : null,
+    S.localVault?.found && (S.localVault.error || S.localVault.missing?.total)
+      ? h("p", { class: "notice-line" }, S.localVault.error ? "Keys from before Firebase were found on this computer but could not be unlocked. " : `${plural(S.localVault.missing.keys, "key")} from before Firebase ${S.localVault.missing.keys === 1 ? "is" : "are"} on this computer and not in Firebase yet. `, h("a", { href: "#/settings" }, "Open Settings"))
+      : null,
     !S.providers.length ? emptyBox("Nothing is connected yet. Each provider you add can hold as many keys as you have.", "Add your first provider", () => { location.hash = "#/providers"; addProviderDialog(); }) : null,
     h("h2", { class: "section-title" }, "Recent requests"),
     h("div", { id: "recent" }, recentTable()));
@@ -512,6 +515,7 @@ function viewSettings() {
   const attempts = h("input", { type: "number", min: "1", max: "10", value: st.maxKeyAttempts });
   const first = h("input", { type: "number", min: "1", max: "600", value: Math.round(st.firstByteTimeoutMs / 1000) });
   const total = h("input", { type: "number", min: "5", max: "1800", value: Math.round(st.totalTimeoutMs / 1000) });
+  const keep = h("input", { type: "number", min: "0", max: "120", value: st.streamKeepAliveSeconds ?? 15 });
   const fb = h("select", { value: st.fallbackAlias || "" }, h("option", { value: "" }, "None, return an error"), S.aliases.map((a) => h("option", { value: a.id }, a.id)));
   const cors = h("input", { type: "text", value: st.cors, placeholder: "*" });
   const fire = S.store.kind === "firestore";
@@ -523,11 +527,12 @@ function viewSettings() {
   const others = S.instances.length ? h("div", { class: "panel" }, h("h3", {}, "Gateways sharing this vault"), h("dl", { class: "kv" }, S.instances.flatMap((i) => [h("dt", {}, i.instance), h("dd", {}, i.url ? h("code", {}, i.url) : "No public URL", ` (${ago(i.at)})`)]))) : null;
   return h("div", { class: "stack" },
     head("Settings"),
+    localVaultNotice(),
     h("div", { class: "cols" },
       h("form", { class: "panel", onsubmit: async (e) => {
           e.preventDefault();
           try {
-            await api("PUT", "/settings", { keyStrategy: strategy.value, maxKeyAttempts: attempts.value, firstByteTimeoutMs: Number(first.value) * 1000, totalTimeoutMs: Number(total.value) * 1000, fallbackAlias: fb.value, cors: cors.value });
+            await api("PUT", "/settings", { keyStrategy: strategy.value, maxKeyAttempts: attempts.value, firstByteTimeoutMs: Number(first.value) * 1000, totalTimeoutMs: Number(total.value) * 1000, streamKeepAliveSeconds: keep.value, fallbackAlias: fb.value, cors: cors.value });
             toast("Settings saved.");
             await refresh();
           } catch (ex) { toast(ex.message, "error"); }
@@ -537,11 +542,39 @@ function viewSettings() {
         field("Keys to try per provider", attempts, "After this many failures UAKS moves to the next target."),
         field("Wait for the first response (seconds)", first),
         field("Wait for a full reply (seconds)", total),
+        field("Keep streams alive while waiting (seconds)", keep, "If a provider is slow, a streaming request sends a small comment this often so tunnels and proxies do not cut the connection. 0 turns it off."),
         field("Route for unknown model names", fb, "Agents often hard-code names like gpt-4o. Pick a route to answer for them."),
         field("Browser origins allowed to call the API", cors, "Use * for any, or a comma separated list of origins."),
         h("div", {}, h("button", { class: "btn primary", type: "submit" }, "Save settings"))),
       h("div", { class: "panel" }, h("h3", {}, "Sync"), sync, h("div", {}, h("button", { class: "btn", onclick: verifyDialog }, "Verify where my keys are stored")), h("p", { class: "muted" }, fire ? "Use the same master key on every machine that shares this Firebase project." : "To sync across machines, create a Firebase project and start UAKS with its service account. The README walks through it."))),
     others);
+}
+
+function localVaultNotice() {
+  const lv = ui.S.localVault;
+  if (!lv?.found) return null;
+  if (lv.error) return h("div", { class: "notice" }, h("h3", {}, "Keys found on this computer"), h("p", {}, lv.error));
+  const m = lv.missing;
+  if (!m?.total) return null;
+  const btn = h("button", {
+    class: "btn primary",
+    onclick: async (e) => {
+      const b = e.currentTarget;
+      b.disabled = true;
+      try {
+        const r = await api("POST", "/sync/import-local", {});
+        toast(r.message || "Imported.");
+        await refresh();
+      } catch (ex) {
+        if (ex.message !== "auth") toast(ex.message, "error");
+        b.disabled = false;
+      }
+    },
+  }, `Import ${plural(m.keys, "key")} into Firebase`);
+  return h("div", { class: "notice" },
+    h("h3", {}, "Your earlier keys are not in Firebase yet"),
+    h("p", {}, `This computer has a local vault with ${plural(m.keys, "key")}, ${plural(m.providers, "provider")}, ${plural(m.clients, "client key")} and ${plural(m.aliases, "route")} that Firebase does not have. Nothing was deleted: switching to Firebase starts from an empty vault. Import them to save them to Firebase, encrypted. The local copy stays as a backup.`),
+    h("div", {}, btn));
 }
 
 async function verifyDialog(e) {

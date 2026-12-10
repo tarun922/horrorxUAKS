@@ -199,3 +199,7 @@ details.more summary { cursor: pointer; color: var(--ash); margin-bottom: 12px; 
 .needs { color: var(--amber); font-size: 13px; }
 .needs:empty { display: none; }
 .modal.wide { width: min(880px, 94vw); }
+.notice { border: 1px solid var(--amber); border-radius: 10px; padding: 18px 20px; display: grid; gap: 10px; background: rgba(216, 176, 74, .07); }
+.notice h3 { font-size: 19px; }
+.notice p { margin: 0; color: #d4d9d3; max-width: 70ch; }
+.notice-line { color: var(--amber); margin: 0 0 20px; }

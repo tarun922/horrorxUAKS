@@ -62,7 +62,7 @@ test("docs mention only commands and files that exist", () => {
     assert.match(read("docs/cli.md"), new RegExp("`" + cmd + "[ `]"), `docs/cli.md does not document "${cmd}"`);
     assert.ok(cli.includes(`case "${cmd}"`), `bin/uaks.js has no "${cmd}" command`);
   }
-  for (const v of ["UAKS_MASTER_KEY", "UAKS_ADMIN_TOKEN", "UAKS_PORT", "UAKS_HOST", "UAKS_DATA_DIR", "UAKS_STORE", "UAKS_NAMESPACE", "UAKS_REQUIRE_FIREBASE", "UAKS_TUNNEL_TOKEN", "UAKS_PUBLIC_URL", "UAKS_CLOUDFLARED", "UAKS_ADMIN_VIA_TUNNEL", "UAKS_INSTANCE"]) {
+  for (const v of ["UAKS_MASTER_KEY", "UAKS_ADMIN_TOKEN", "UAKS_PORT", "UAKS_HOST", "UAKS_DATA_DIR", "UAKS_STORE", "UAKS_NAMESPACE", "UAKS_REQUIRE_FIREBASE", "UAKS_TUNNEL_TOKEN", "UAKS_PUBLIC_URL", "UAKS_CLOUDFLARED", "UAKS_ADMIN_VIA_TUNNEL", "UAKS_INSTANCE", "UAKS_NO_AUTO_IMPORT", "UAKS_LOCAL_MASTER_KEY"]) {
     assert.ok(read("docs/configuration.md").includes(v), `docs/configuration.md does not mention ${v}`);
   }
 });

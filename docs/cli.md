@@ -11,10 +11,10 @@ Add `bin` to your path with `npm link` to type `uaks` instead.
 | Command | What it does |
 |---|---|
 | `init [--firebase]` | Creates `.env` with a master key and an admin token. With `--firebase` it also adds the Firebase lines. Never overwrites existing values. |
-| `start [--tunnel] [--port N] [--host H] [--store S]` | Runs the gateway and web UI. `--tunnel` starts a Cloudflare tunnel. |
+| `start [--tunnel] [--port N] [--host H] [--store S]` | Runs the gateway and web UI. `--tunnel` starts a Cloudflare tunnel. With Firebase, it first imports keys from this computer's local vault if Firebase is still empty (see [Firebase sync](firebase.md)). |
 | `doctor` | Checks Node, master key, storage, Firebase (a live connection test plus a read-back of your keys) and `cloudflared`. |
 | `verify` | Proves where your keys are stored. Reads them back from Firebase and checks each is ciphertext that decrypts. Exit code 1 if anything is wrong or keys are only local. |
-| `migrate [--overwrite]` | Copies the local vault into Firebase, re-sealing keys, then runs `verify`. |
+| `migrate [--overwrite]` | Copies the local vault into Firebase, re-sealing keys, then runs `verify`. It finds the local master key by itself (`UAKS_LOCAL_MASTER_KEY`, `master.key`, then `UAKS_MASTER_KEY`). |
 | `presets` | Lists every built-in provider with its key page. |
 | `provider add <preset> [--name N] [--url U] [--keys "k1,k2"]` | Adds a provider, optionally with keys. |
 | `provider list` | Lists providers and how many keys each has. |

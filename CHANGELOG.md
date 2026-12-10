@@ -4,7 +4,17 @@ All notable changes to this project are recorded here. The format follows [Keep 
 
 ## Unreleased
 
-Nothing yet.
+### Added
+
+- **Streaming for providers that cannot stream.** When a client asks for `stream: true` and the provider answers with one finished completion, UAKS now sends it as a proper event stream (role, text pieces, tool calls, finish, optional usage, `[DONE]`) for `chat/completions` and `completions`, marked with `x-uaks-stream: simulated`.
+- **Keep-alive for slow streams.** While a provider is slow or UAKS is trying the next key, a streaming request sends comment lines so Cloudflare tunnels and proxies do not cut the connection at about 100 seconds. A failure after that point is delivered as an error event. New setting "Keep streams alive while waiting" (default 15 seconds, 0 turns it off).
+- **Import into Firebase from the dashboard.** Settings shows an **Import into Firebase** button and Overview a notice when keys from before Firebase are only on this computer. New admin endpoints `GET /admin/api/sync/local` and `POST /admin/api/sync/import-local`.
+- `UAKS_NO_AUTO_IMPORT` and `UAKS_LOCAL_MASTER_KEY`.
+
+### Fixed
+
+- **Existing keys no longer seem to vanish when Firebase is switched on.** Firebase starts as an empty vault. UAKS now finds the local vault, imports it automatically when Firebase is empty (re-sealing every key), and otherwise reports what is missing. The local copy is left untouched. It tries `UAKS_LOCAL_MASTER_KEY`, the `master.key` file and `UAKS_MASTER_KEY` to unlock it.
+- `uaks migrate` finds the local master key by itself.
 
 ## 0.1.0 - 2026-12-06
 

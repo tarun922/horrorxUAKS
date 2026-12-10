@@ -1,9 +1,6 @@
 *-firebase-adminsdk-*.json
 *.env
 *.log
-scripts/
-scripts
-scripts/gen-providers-doc.mjs
 .DS_Store
 .env
 __pycache__/

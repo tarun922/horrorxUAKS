@@ -44,16 +44,29 @@ Every time you add or change a key, UAKS asks Firebase to hand the document back
 
 To make sure UAKS can never silently fall back to storing keys only on your computer, put `UAKS_REQUIRE_FIREBASE=1` in `.env`. UAKS then refuses to start unless Firebase is configured.
 
-## Move keys you already added locally
+## You already had keys before turning on Firebase
 
-Keys added before you switched to Firebase live in the local vault. Copy them across:
+Without Firebase your keys live in a **local vault** on your computer. A Firebase vault is a different, separate vault, and it starts **empty**. Nothing is deleted when you switch, but the dashboard would look empty, as if everything had disappeared. UAKS takes care of this for you:
+
+- **On start, UAKS looks for the local vault.** If Firebase is still empty, it imports everything automatically (providers, provider keys, client keys, routes and settings), re-sealing each key for Firebase, and prints what it did:
+
+  ```text
+  Imported your existing keys from this computer into Firebase: 7 keys, 3 providers, 2 client keys, 1 routes.
+  ```
+
+- **If Firebase already has data**, UAKS does not merge anything on its own. It tells you how many keys are only on this computer, and the dashboard shows a notice in **Settings** (and a line on Overview) with an **Import into Firebase** button. Importing adds only what Firebase does not have yet and never overwrites.
+- **The local copy is left exactly as it was**, as a backup. Delete `~/.horrorx-uaks/vault.json` yourself once you have checked everything is in Firebase (`node bin/uaks.js verify`).
+- To turn the automatic import off, set `UAKS_NO_AUTO_IMPORT=1`. You can still import by hand.
+
+**Which master key opens the local vault?** UAKS tries, in order, `UAKS_LOCAL_MASTER_KEY`, the `master.key` file in the data folder (made automatically when you ran UAKS without any setup), and your current `UAKS_MASTER_KEY`. That covers the usual case: you ran UAKS locally with no `.env`, then ran `init --firebase`, which made a new master key. If the local vault was made with a key UAKS cannot find, it says so and you set `UAKS_LOCAL_MASTER_KEY` to the old key.
+
+Importing from the command line is the same thing:
 
 ```bash
-node bin/uaks.js init --firebase      # if you have not yet
-node bin/uaks.js migrate
+node bin/uaks.js migrate              # add --overwrite to replace items that already exist in Firebase
 ```
 
-`migrate` copies providers, keys, client keys, routes and settings. Provider keys are decrypted with the local master key and sealed again for Firebase, so nothing travels in plain text. It finishes by running the same check as `verify`. Anything that already exists in Firebase is skipped; add `--overwrite` to replace it. If the local vault used a different master key than `UAKS_MASTER_KEY`, set `UAKS_LOCAL_MASTER_KEY` to the old one for that run.
+It finishes by running `verify`, so you see each key's Firestore path and that it is ciphertext.
 
 ## A second machine
 
@@ -91,6 +104,7 @@ With Firebase and a tunnel, each machine publishes its current public address. *
 | `Could not reach Firebase within 20 s` | No internet, the wrong project, or Firestore is not created yet (step 2). |
 | `PERMISSION_DENIED` | The service account belongs to another project, or the Firestore API is not enabled. |
 | `UAKS_MASTER_KEY does not match the vault` | You started with a different master key than the one that created the vault. |
+| My keys are gone after switching to Firebase | They are still in the local vault. See [You already had keys](#you-already-had-keys-before-turning-on-firebase). UAKS imports them on start, or use the **Import** button in Settings. |
 | `Firebase did not confirm the write` | Firebase accepted the request but cannot read the document back. Nothing was saved. Run `node bin/uaks.js verify`. |
 | `firebase-admin package` is missing | Run `npm install firebase-admin`. |
 

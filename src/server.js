@@ -4,6 +4,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { HttpError, errorBody, matchesAny, clip } from "./util.js";
 import { dispatch, pumpStream, uaksHeaders } from "./core/router.js";
+import { toSse } from "./core/sse.js";
 import { handleAdmin } from "./admin.js";
 import { sendJson, readJson } from "./http.js";
 import { VERSION } from "./app.js";
@@ -66,27 +67,77 @@ async function handleProxy(app, req, res, pathname, cors) {
     if (!res.writableEnded) ac.abort();
   });
   const stream = body.stream === true;
+  const sseHead = { ...cors, "content-type": "text/event-stream; charset=utf-8", "cache-control": "no-cache, no-transform", connection: "keep-alive", "x-accel-buffering": "no" };
+  // While the provider is slow (or UAKS is trying the next key), keep the connection alive so tunnels and proxies do not cut it.
+  // Once the answer starts, the status code is already 200, so a later failure is delivered as an event.
+  const keepMs = stream ? (app.settings.streamKeepAliveSeconds || 0) * 1000 : 0;
+  let committed = false;
+  let kaTimer = null;
+  let kaTick = null;
+  const stopKeepAlive = () => {
+    clearTimeout(kaTimer);
+    clearInterval(kaTick);
+  };
+  if (keepMs) {
+    kaTimer = setTimeout(() => {
+      if (res.headersSent || res.destroyed) return;
+      committed = true;
+      res.writeHead(200, sseHead);
+      res.write(": uaks is waiting for a provider\n\n");
+      kaTick = setInterval(() => !res.destroyed && res.write(": uaks keep-alive\n\n"), Math.min(keepMs, 10_000));
+    }, keepMs);
+  }
   let r;
   try {
     r = await dispatch(app, { path: pathname.slice(3), body, signal: ac.signal, stream });
   } catch (e) {
+    stopKeepAlive();
     if (e.status !== 499) {
       app.stats.record({ client: client.label, route: clip(model, 80), status: e.status || 500, ms: Date.now() - t0, attempts: e.extra?.attempts?.length || 0, stream, error: clip(e.message, 200) });
     }
+    if (committed) {
+      if (!res.destroyed) {
+        res.write(`data: ${JSON.stringify(errorBody(e))}\n\n`);
+        res.write("data: [DONE]\n\n");
+        res.end();
+      }
+      return;
+    }
     throw e;
   }
+  stopKeepAlive();
   const hdr = { ...cors, ...uaksHeaders(r) };
   const rec = (status, usage) =>
     app.stats.record({ client: client.label, route: clip(model, 80), provider: r.provider.id, model: r.target.model, key: r.key.label, status, ms: Date.now() - t0, attempts: r.attempts.length, stream, tokens: usage?.total ?? null });
+  const head = (extra = {}) => {
+    if (committed) res.write(`: uaks provider=${r.provider.id} model=${r.target.model} attempts=${r.attempts.length}\n\n`);
+    else res.writeHead(200, { ...sseHead, ...hdr, ...extra });
+  };
   if (r.out.stream) {
-    res.writeHead(200, { ...hdr, "content-type": "text/event-stream; charset=utf-8", "cache-control": "no-cache, no-transform", connection: "keep-alive", "x-accel-buffering": "no" });
+    head();
     const done = await pumpStream(r.out, res);
     rec(done.clientClosed ? 499 : 200, done.usage);
-  } else {
-    res.writeHead(r.out.status, { ...hdr, "content-type": r.out.contentType, "content-length": r.out.buf.length });
-    res.end(r.out.buf);
-    rec(r.out.status, r.out.usage);
+    return;
   }
+  // the client asked for a stream but the provider answered with a finished completion: send it as events
+  const events = r.out.wantsStream ? toSse(r.out.buf, { path: pathname.slice(3), includeUsage: body.stream_options?.include_usage === true }) : null;
+  if (events) {
+    head({ "x-uaks-stream": "simulated" });
+    res.end(events);
+    rec(200, r.out.usage);
+    return;
+  }
+  if (committed) {
+    // cannot send plain JSON after the event-stream headers: wrap it so the client still gets the answer
+    res.write(`data: ${r.out.buf.toString("utf8").replace(/\s*\n\s*/g, " ")}\n\n`);
+    res.write("data: [DONE]\n\n");
+    res.end();
+    rec(r.out.status, r.out.usage);
+    return;
+  }
+  res.writeHead(r.out.status, { ...hdr, "content-type": r.out.contentType, "content-length": r.out.buf.length });
+  res.end(r.out.buf);
+  rec(r.out.status, r.out.usage);
 }
 
 function serveUi(res, urlPath) {

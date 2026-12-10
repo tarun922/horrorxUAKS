@@ -25,7 +25,8 @@ Variables are read from the process environment, then from `.env` in the working
 | `UAKS_PUBLIC_URL` | | The public address of a named tunnel. |
 | `UAKS_CLOUDFLARED` | | Path to the `cloudflared` binary. |
 | `UAKS_ADMIN_VIA_TUNNEL` | off | `1`: allow the web UI and admin API through a tunnel. |
-| `UAKS_LOCAL_MASTER_KEY` | | Only for `migrate`: the master key of the old local vault, if different. |
+| `UAKS_LOCAL_MASTER_KEY` | | The master key of the old local vault, if it differs from `UAKS_MASTER_KEY`. Used when importing local keys into Firebase. |
+| `UAKS_NO_AUTO_IMPORT` | off | `1`: do not import this computer's local vault into an empty Firebase vault on start. |
 
 Standard Firebase variables also apply: `FIRESTORE_EMULATOR_HOST` points UAKS at a local Firestore emulator, and `GOOGLE_APPLICATION_CREDENTIALS` is used when `UAKS_STORE=firestore` and no UAKS credentials are set.
 
@@ -43,6 +44,7 @@ These are stored in the vault and synced like everything else.
 | Keys to try per provider | 3 | 1 to 10 | How many keys to try before moving to the next target. |
 | Wait for the first response | 60 s | 1 to 600 s | Timeout until the first byte of a response. |
 | Wait for a full reply | 300 s | 5 to 1800 s | Timeout for a non-streaming reply. |
+| Keep streams alive while waiting | 15 s | 0 to 120 s | A streaming request sends a keep-alive comment this often while a provider is slow, so tunnels do not cut it. 0 turns it off. See [HTTP API](http-api.md#streaming). |
 | Route for unknown model names | none | any route | Answers for model names UAKS does not know. |
 | Browser origins allowed | `*` | `*` or a comma-separated list | CORS for callers in a browser. |
 

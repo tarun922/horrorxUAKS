@@ -11,6 +11,7 @@ export const DEFAULT_SETTINGS = {
   maxKeyAttempts: 3,
   firstByteTimeoutMs: 60_000,
   totalTimeoutMs: 300_000,
+  streamKeepAliveSeconds: 15,
   fallbackAlias: "",
   cors: "*",
 };
@@ -62,6 +63,7 @@ export class App {
     this.limiter = new Limiter();
     this.adminFails = new Map();
     this.tunnel = { state: "off", url: null, error: null };
+    this.localVault = null;
     this.pool = new Pool({
       getKeys: (pid) => this.keysByProvider.get(pid) || [],
       onDisable: (id, reason) => this.disableKey(id, reason).catch((e) => this.log.error("[uaks] could not disable key:", e.message)),
@@ -317,6 +319,7 @@ export class App {
     if (patch.maxKeyAttempts != null) s.maxKeyAttempts = intIn(patch.maxKeyAttempts, 1, 10, s.maxKeyAttempts);
     if (patch.firstByteTimeoutMs != null) s.firstByteTimeoutMs = intIn(patch.firstByteTimeoutMs, 1000, 600_000, s.firstByteTimeoutMs);
     if (patch.totalTimeoutMs != null) s.totalTimeoutMs = intIn(patch.totalTimeoutMs, 5000, 1_800_000, s.totalTimeoutMs);
+    if (patch.streamKeepAliveSeconds != null) s.streamKeepAliveSeconds = intIn(patch.streamKeepAliveSeconds, 0, 120, s.streamKeepAliveSeconds);
     if (patch.fallbackAlias != null) {
       const a = String(patch.fallbackAlias).trim();
       if (a && !this.aliases.has(a)) throw new HttpError(400, `Route "${a}" does not exist.`);
@@ -425,6 +428,7 @@ export class App {
       store: { ...this.store.describe(), namespace: this.config.namespace },
       tunnel: { ...this.tunnel },
       instances,
+      localVault: this.localVault,
       localUrl: `http://127.0.0.1:${this.config.port}`,
       settings: this.settings,
       providers,
@@ -489,6 +493,31 @@ export class App {
       if (e.code === "key_undecryptable") return { ok: false, status: 0, ms: Date.now() - t0, message: e.message };
       return { ok: false, status: 0, ms: Date.now() - t0, message: `Could not reach the provider: ${e.cause?.code || e.message}` };
     }
+  }
+
+  /** Looks for keys on this machine that are not in Firebase yet. Only meaningful when Firebase is the store. */
+  async refreshLocalVault() {
+    if (this.store.status.kind !== "firestore") {
+      this.localVault = null;
+      return null;
+    }
+    const { inspectLocalVault } = await import("./migrate.js");
+    const info = await inspectLocalVault(this.config, this);
+    this.localVault = info.found ? { found: true, error: info.error || null, counts: info.counts, missing: info.missing || null, source: info.source || null } : { found: false };
+    return this.localVault;
+  }
+
+  /** Imports this machine's local vault into Firebase. With auto, it only runs when Firebase is still empty. */
+  async syncLocalVault({ auto = false, overwrite = false } = {}) {
+    if (this.store.status.kind !== "firestore") return { applicable: false };
+    const { importLocalVault, cloudIsEmpty } = await import("./migrate.js");
+    if (auto && !cloudIsEmpty(this)) {
+      await this.refreshLocalVault();
+      return { applicable: true, ran: false, reason: "Firebase already has data", localVault: this.localVault };
+    }
+    const r = await importLocalVault({ config: this.config, to: this, overwrite });
+    await this.refreshLocalVault();
+    return { applicable: true, ran: r.found && !r.error, ...r, localVault: this.localVault };
   }
 
   /** Proves where the keys live. For Firebase: reads the documents back from the servers, checks every key is

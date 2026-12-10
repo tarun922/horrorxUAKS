@@ -12,7 +12,7 @@ This page takes you from nothing to an agent that talks to horrorxUAKS, in about
 
 ```bash
 git clone https://github.com/tarun922/horrorxUAKS.git
-cd REPO
+cd horrorxUAKS
 node bin/uaks.js init       # writes .env with a master key and an admin token
 node bin/uaks.js start
 ```
