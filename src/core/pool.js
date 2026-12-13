@@ -80,6 +80,12 @@ export class Pool {
     s.lastError = null;
     s.lastStatus = 200;
   }
+  /** the provider answered but refused the text: counts as a use, blames neither the key nor the provider */
+  neutral(keyId) {
+    const s = this._s(keyId);
+    s.uses++;
+    s.lastUsedAt = this.now();
+  }
   fail(keyId, model, providerId, o) {
     const s = this._s(keyId);
     const t = this.now();

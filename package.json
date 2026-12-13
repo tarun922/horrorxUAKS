@@ -3,13 +3,13 @@
   "version": "0.1.0",
   "description": "horrorxUAKS - HorrorX Unified API Key System. One OpenAI-compatible endpoint in front of every provider key you own, with key rotation, fallback routes, Firebase sync, a Cloudflare tunnel and a web UI.",
   "license": "MIT",
-  "homepage": "https://tarun922.github.io/horrorxUAKS/",
+  "homepage": "https://OWNER.github.io/REPO/",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/tarun922/horrorxUAKS.git"
+    "url": "git+https://github.com/OWNER/REPO.git"
   },
   "bugs": {
-    "url": "https://github.com/tarun922/horrorxUAKS/issues"
+    "url": "https://github.com/OWNER/REPO/issues"
   },
   "keywords": [
     "llm",

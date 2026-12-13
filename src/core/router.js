@@ -59,6 +59,30 @@ export function resolveChain(app, modelStr) {
   });
 }
 
+// Provider-side safety filters. These say "this text was refused", not "this key is bad" or "this provider is down".
+const CONTENT_RE = new RegExp(
+  [
+    "content[ _-]?(safety|filter|policy|moderation|management|security)",
+    "safety[ _-]?(screen|check|filter|system|polic|review)",
+    "(sensitive|unsafe|harmful|inappropriate|prohibited) (content|input|information|words|prompt)",
+    "violat\\w* (our |the |its )?(usage|content|safety|polic|terms)",
+    "(flagged|blocked|rejected|refused)\\b.{0,50}(safety|moderation|polic|content|filter)",
+    "moderation",
+    "content_filter|contentFilter|content_policy",
+    "\\b1301\\b",
+    "不安全|敏感内容|内容安全|违规",
+  ].join("|"),
+  "i"
+);
+/** true when a 4xx answer is a safety/content-filter refusal of the input */
+export function isContentRejection(status, text) {
+  return (status === 400 || status === 403 || status === 422 || status === 451) && CONTENT_RE.test(String(text || ""));
+}
+
+/** one line per attempt, with the provider's own message, for the admin request log (never sent to API clients) */
+export const attemptDetail = (attempts) =>
+  attempts.map((a) => ({ provider: a.provider, model: a.model, key: a.key || null, status: a.status ?? null, kind: a.kind || null, ms: a.ms ?? null, message: a.message ? clip(a.message, 200) : null, skipped: a.skipped || null }));
+
 function classify(status) {
   if (status === 429) return "ratelimit";
   if (status === 401) return "auth";
@@ -69,7 +93,7 @@ function classify(status) {
 }
 
 function failure(status, text, headers) {
-  const kind = classify(status);
+  const kind = isContentRejection(status, text) ? "content" : classify(status);
   const j = safeJson(text);
   const message = (typeof j?.error === "string" ? j.error : j?.error?.message) || j?.message || clip(text, 200) || `HTTP ${status}`;
   const out = { kind, status, message: clip(message, 300), body: text, headers };
@@ -195,14 +219,29 @@ export async function dispatch(app, { path, body, signal, stream = false }) {
         return { out, attempts, target, provider, key };
       }
       last = out;
-      if (key !== NOKEY) app.pool.fail(key.id, target.model, provider.id, out);
+      if (out.kind === "content") {
+        if (key !== NOKEY) app.pool.neutral(key.id); // the text was refused: not the key's fault, not the provider's
+      } else if (key !== NOKEY) app.pool.fail(key.id, target.model, provider.id, out);
       else if (out.kind === "server" || out.kind === "network") app.pool.providerFail(provider.id);
-      if (out.kind === "client") break; // the request itself is the problem here: try the next target
+      if (out.kind === "client" || out.kind === "content") break; // the request itself is the problem here: try the next target, other keys would say the same
       if ((out.kind === "server" || out.kind === "network") && ++serverErrors >= 2) break;
     }
   }
-  throw buildFailure(app, chain, attempts, last);
+  const err = buildFailure(app, chain, attempts, last);
+  err.detail = attemptDetail(attempts);
+  throw err;
 }
+
+// A provider's own error text goes to API clients only for failures that do not echo credentials.
+// Rejected-key errors often quote part of the key ("Incorrect API key provided: sk-abc***xyz"), so those get a generic line.
+const SAFE_TEXT = new Set(["server", "network", "client", "content", "local"]);
+const GENERIC = {
+  ratelimit: "the provider rate limited the request (HTTP 429)",
+  auth: "the provider rejected the key (HTTP 401)",
+  quota: "the provider reports no credit left (HTTP 402)",
+  forbidden: "the provider refused access to that model (HTTP 403)",
+};
+const reasonFor = (o) => (!o ? "unknown" : SAFE_TEXT.has(o.kind) ? o.message : GENERIC[o.kind] || "the provider failed");
 
 function buildFailure(app, chain, attempts, last) {
   const real = attempts.filter((a) => !a.skipped);
@@ -221,12 +260,23 @@ function buildFailure(app, chain, attempts, last) {
   if (real.every((a) => a.kind === "ratelimit")) {
     return new HttpError(429, "Every key for this route is rate limited right now. Retry shortly.", { type: "rate_limit_error", code: "all_keys_rate_limited", headers: retry, extra: { attempts: pub } });
   }
+  if (real.every((a) => a.kind === "content")) {
+    // every provider refused the text, and asking again with the same text gets the same answer: say so, with a status clients do not retry
+    const named = [...new Set(real.map((a) => a.provider))];
+    const why = attempts.find((a) => a.kind === "content")?.message || "the input was refused";
+    const shown = real.map((a) => ({ provider: a.provider, model: a.model, status: a.status ?? null, kind: "content", skipped: null, message: clip(a.message || "", 160) }));
+    return new HttpError(400, `${named.length === 1 ? `The provider ${named[0]} rejected` : `Every provider tried (${named.join(", ")}) rejected`} this input on safety grounds: "${clip(why, 160)}". UAKS did not retry, because the same text gets the same answer. Change the prompt, or put a provider with a looser filter first in the route.`, {
+      type: "invalid_request_error",
+      code: "content_rejected",
+      extra: { attempts: shown },
+    });
+  }
   if (chain.length === 1 && last?.kind === "client") {
     const e = new HttpError(last.status, last.message, { type: "invalid_request_error", code: "upstream_rejected_request", extra: { attempts: pub } });
     e.rawBody = last.body;
     return e;
   }
-  return new HttpError(502, `All upstream attempts failed. Last error: ${last?.message || "unknown"}`, { type: "api_error", code: "all_upstreams_failed", headers: retry, extra: { attempts: pub } });
+  return new HttpError(502, `All upstream attempts failed. Last error: ${reasonFor(last)}`, { type: "api_error", code: "all_upstreams_failed", headers: retry, extra: { attempts: pub } });
 }
 
 /** copies an upstream event stream to the client; resolves with token usage when the provider reported it */

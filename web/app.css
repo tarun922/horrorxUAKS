@@ -203,3 +203,6 @@ details.more summary { cursor: pointer; color: var(--ash); margin-bottom: 12px; 
 .notice h3 { font-size: 19px; }
 .notice p { margin: 0; color: #d4d9d3; max-width: 70ch; }
 .notice-line { color: var(--amber); margin: 0 0 20px; }
+.tries { margin-top: 6px; font-family: var(--sans); }
+.tries summary { cursor: pointer; color: var(--ash); font-size: 13px; }
+.tries ul { margin: 6px 0 0; padding-left: 18px; font-size: 13px; display: grid; gap: 4px; }

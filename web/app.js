@@ -1,6 +1,6 @@
 // horrorxUAKS web UI. No framework, no build step; everything is built with h() and plain DOM calls.
 const $ = (s, r = document) => r.querySelector(s);
-const ui = { S: null, ST: null, skew: 0, open: new Set(), tab: "curl", base: "", token: sessionStorage.getItem("uaks-admin") || "", polling: false };
+const ui = { S: null, ST: null, skew: 0, open: new Set(), openTries: new Set(), tab: "curl", base: "", token: sessionStorage.getItem("uaks-admin") || "", polling: false };
 
 function h(tag, attrs, ...kids) {
   const el = document.createElement(tag);
@@ -195,6 +195,18 @@ function endpoints() {
   list.push({ label: "Local", url: location.origin });
   return list;
 }
+const KIND = { ok: "answered", content: "refused the text", ratelimit: "rate limited", auth: "key rejected", quota: "out of credit", forbidden: "no access to the model", server: "server error", network: "no response", client: "bad request", local: "key could not be decrypted" };
+function triesBlock(r) {
+  if (!r.detail?.length) return null;
+  const k = `${r.t}|${r.route}`;
+  const d = h("details", { class: "tries", open: ui.openTries.has(k), ontoggle: () => (d.open ? ui.openTries.add(k) : ui.openTries.delete(k)) },
+    h("summary", {}, r.detail.length === 1 ? "Show the attempt" : `Show all ${r.detail.length} attempts`),
+    h("ul", {}, r.detail.map((a) => h("li", {},
+      h("span", { class: "mono" }, `${a.provider}/${a.model}`), a.key ? ` (${a.key})` : "", ": ",
+      a.skipped ? `skipped, ${a.skipped}` : `${KIND[a.kind] || a.kind}${a.status ? `, HTTP ${a.status}` : ""}${a.ms != null ? `, ${a.ms} ms` : ""}`,
+      a.message ? h("span", { class: "sub bad" }, a.message) : null))));
+  return d;
+}
 function recentTable() {
   const rows = ui.ST?.recent || [];
   if (!rows.length) return h("p", { class: "muted" }, "No requests yet. Send one from an agent, or try a route on the Routes page.");
@@ -203,7 +215,7 @@ function recentTable() {
     h("tbody", {}, rows.map((r) => h("tr", {},
       h("td", { class: "mono" }, clock(r.t)),
       h("td", {}, r.client || "-"),
-      h("td", { class: "mono" }, r.route, r.error ? h("span", { class: "sub bad" }, r.error) : null),
+      h("td", { class: "mono" }, r.route, r.error ? h("span", { class: "sub bad" }, r.error) : null, triesBlock(r)),
       h("td", { class: "mono" }, r.provider ? `${r.provider}/${r.model}` : "-", r.tokens ? h("span", { class: "sub" }, `${r.tokens} tokens`) : null),
       h("td", {}, statusChip(r.status)),
       h("td", { class: "num" }, `${r.ms} ms`),

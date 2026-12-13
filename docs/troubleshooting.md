@@ -17,13 +17,15 @@ Start here, in this order:
 | 429 `all_keys_rate_limited` | Every key for that route is limited. It includes `Retry-After`. | Wait, add keys, or add another provider to the route. |
 | 429 `client_rate_limited` | This client key hit its per-minute limit. | Raise the limit on the Clients page. |
 | 503 `no_upstream_available` | Nothing is usable right now: all keys are off or cooling down. | Check the Providers page for disabled keys. |
-| 502 `all_upstreams_failed` | Every attempt failed. The error lists which provider and status. | Open the Recent requests row. |
+| 400 `content_rejected` | Every provider tried refused the input on safety grounds. The error names them and quotes the reason. | Change the prompt, or put a provider with a looser filter first. Do not retry the same text. |
+| 502 `all_upstreams_failed` | Every attempt failed. The error lists which provider and status. | Open the Recent requests row and use **Show all attempts**. |
 | An upstream 4xx on a single model | The provider rejected the request itself. | The provider's message is passed through. Fix the request. |
 
 ## In the UI and CLI
 
 | Problem | Fix |
 |---|---|
+| `input rejected by content safety screening` (or "content policy", "sensitive content") | **A provider's own safety filter refused the text.** UAKS has no content filter. On the Overview page, open the request's **Show all attempts**: it names the provider that said it. UAKS tries the next provider in the route, and if every provider refuses it returns `400 content_rejected`, which agents should not retry, because the same text gets the same answer. Fix it by changing or shortening the prompt (coding agents send large prompts, and a filter can trip on a single phrase or file), by putting a provider with a looser filter first, or by removing the strict provider from that route. A refusal never disables a key or cools a provider down. |
 | A provider answers **404** | The base URL is wrong. Compare it with the provider's docs and edit it. It must end just before `/chat/completions`. |
 | **Test** says there is no model list endpoint | Normal for some providers (Perplexity, for example). Type model names by hand. |
 | A key shows **Disabled (HTTP 401)** | The provider rejected it: revoked, mistyped, or the wrong kind of key (for example a Coding Plan key on the general endpoint). Add the right key and delete the old one. |

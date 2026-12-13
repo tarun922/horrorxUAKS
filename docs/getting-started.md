@@ -11,8 +11,8 @@ This page takes you from nothing to an agent that talks to horrorxUAKS, in about
 ## 1. Get the code and start it
 
 ```bash
-git clone https://github.com/tarun922/horrorxUAKS.git
-cd horrorxUAKS
+git clone https://github.com/OWNER/REPO.git
+cd REPO
 node bin/uaks.js init       # writes .env with a master key and an admin token
 node bin/uaks.js start
 ```

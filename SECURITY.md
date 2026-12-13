@@ -9,7 +9,7 @@ horrorxUAKS handles API keys, so security reports matter a lot to us. Thank you 
 Report it privately through GitHub:
 
 1. Open the repository's **Security** tab.
-2. Choose **Report a vulnerability**, or go directly to <https://github.com/tarun922/horrorxUAKS/security/advisories/new>.
+2. Choose **Report a vulnerability**, or go directly to <https://github.com/OWNER/REPO/security/advisories/new>.
 3. Describe the problem.
 
 Please include:

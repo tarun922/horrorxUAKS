@@ -2,11 +2,11 @@
 
 **Make any agent work infinitely.**
 
-[![CI](https://github.com/tarun922/horrorxUAKS/actions/workflows/ci.yml/badge.svg)](https://github.com/tarun922/horrorxUAKS/actions/workflows/ci.yml)
+[![CI](https://github.com/OWNER/REPO/actions/workflows/ci.yml/badge.svg)](https://github.com/OWNER/REPO/actions/workflows/ci.yml)
 
 **HorrorX Unified API Key System.** One OpenAI-compatible address in front of every AI provider key you own. When a key hits its limit, horrorxUAKS switches to the next key, then to the next provider, so your agent never stops.
 
-**Documentation: <https://tarun922.github.io/horrorxUAKS/>**
+**Documentation: <https://OWNER.github.io/REPO/>**
 
 ```text
  your agents ──(one client key)──►  horrorxUAKS  ──►  OpenRouter   key 1 · key 2 · key 3
@@ -28,8 +28,8 @@ horrorxUAKS keeps all your keys in one encrypted place. Agents only know one add
 You need Node.js 18.17 or newer. There is nothing to install.
 
 ```bash
-git clone https://github.com/tarun922/horrorxUAKS.git
-cd horrorxUAKS
+git clone https://github.com/OWNER/REPO.git
+cd REPO
 node bin/uaks.js init     # creates .env with a master key and an admin token
 node bin/uaks.js start
 ```

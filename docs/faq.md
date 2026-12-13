@@ -91,6 +91,9 @@ The provider rate limited it. UAKS skips it until the timer ends and uses your o
 **Why was a key disabled?**
 The provider rejected it with HTTP 401. Check the key on the provider's site. Turning it back on in the UI makes UAKS try it again.
 
+**Why do I see "input rejected by content safety screening"?**
+That text comes from a provider, not from UAKS (which has no content filter). A provider's safety filter refused the prompt. The dashboard's request log lists every attempt, so you can see which provider said it. UAKS tries the next provider in the route; if all of them refuse, your agent gets `400 content_rejected` so it does not retry. Change the prompt, or put a provider with a looser filter first. See [Troubleshooting](troubleshooting.md).
+
 **Why did my agent get a 404 `model_not_found`?**
 UAKS does not know the model name. Use a route name or `provider/model`, or set a fallback route in Settings.
 

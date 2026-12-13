@@ -31,7 +31,14 @@ await gw.app.addKeys("openrouter", ["sk-or-demo-ONE", "sk-or-demo-TWO", "sk-or-d
 await gw.app.disableKey([...gw.app.keysById.values()].find((k) => k.last4 === "HREE").id, "Rejected by the provider (HTTP 401). The key looks invalid or revoked.");
 await gw.app.refreshModels("groq"); await gw.app.refreshModels("openrouter");
 await gw.app.putAlias("auto", { targets: [{ provider: "openrouter", model: "free-model:free" }, { provider: "groq", model: "llama-3.3-70b" }] });
+const strict = await mockUpstream((req, res) => json(res, 400, { error: { message: "input rejected by content safety screening" } }));
+await gw.app.addProvider({ id: "strict", name: "Strict Lab", baseUrl: strict.url });
+await gw.app.addKeys("strict", ["sk-strict-lab-key-1111"]);
+await gw.app.putAlias("super", { targets: [{ provider: "strict", model: "m" }, { provider: "groq", model: "llama-3.3-70b" }] });
+await gw.app.putAlias("only-strict", { targets: [{ provider: "strict", model: "m" }] });
 for (let i = 0; i < 6; i++) await gw.chat("auto");
 await gw.chat("nope/model");
+await gw.chat("super");
+await gw.chat("only-strict");
 console.log(JSON.stringify({ base: gw.base, key: gw.key, up: good.url }));
 setInterval(() => gw.chat("groq/llama-3.3-70b").catch(() => {}), 1500);

@@ -83,7 +83,7 @@ Errors use the OpenAI shape:
 }
 ```
 
-`attempts` is present on routing failures. It never contains a key.
+`attempts` is present on routing failures. It never contains a key. Each attempt carries a `message` only for content refusals (the filter's reason); for every other failure the provider's own text stays in the dashboard's request log, because providers sometimes quote part of a rejected key.
 
 | Status | Code | Meaning |
 |---|---|---|
@@ -93,6 +93,7 @@ Errors use the OpenAI shape:
 | 403 | `model_not_allowed` | The client key may not use that model. |
 | 404 | `model_not_found` | UAKS does not know the model name. |
 | 413 | | The request body is too large. |
+| 400 | `content_rejected` | Every provider tried refused the input on safety grounds. Retrying the same text will not help. The error names the providers and quotes the reason. |
 | 429 | `client_rate_limited` | The client key hit its per-minute limit. |
 | 429 | `all_keys_rate_limited` | Every key for the route is limited. |
 | 502 | `all_upstreams_failed` | Every attempt failed. |

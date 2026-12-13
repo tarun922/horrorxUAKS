@@ -44,6 +44,7 @@ Inside one target UAKS first rotates through all of that provider's keys, then m
 | 402 | Out of credit | Cools the whole key down for an hour. |
 | 403 | No access to that model | Cools the key down for that model for ten minutes. |
 | 5xx, timeout, connection error | Provider trouble | A short cooldown. After two failures it gives up on that provider for this request. After repeated failures a circuit breaker skips the provider for a while. |
+| 400, 403, 422 with a safety message | A provider's content filter refused the text | Not held against the key or the provider. UAKS tries the next target, since another provider may accept it. If every provider refuses, the client gets `400 content_rejected`. |
 | 400, 404, 422 | The request itself is wrong | Not retried with other keys. With a single target the provider's error passes straight through. |
 | An error hidden in a `200` stream | Some providers do this | Detected in the first chunk and treated as a failure, so fallback still works while streaming. |
 
@@ -51,7 +52,8 @@ If everything fails the client gets one of:
 
 - `429` with `Retry-After` when every key is limited,
 - `503` when nothing is usable right now,
-- `502` when all attempts failed.
+- `502` when all attempts failed,
+- `400` when every provider refused the input on safety grounds (retrying will not help).
 
 The JSON error lists which provider and model were tried, never a key.
 

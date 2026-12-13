@@ -5,7 +5,7 @@ For the people who own the repository: first-time setup, publishing the website,
 ## First-time setup
 
 1. **Create the repository on GitHub and push the code.**
-2. **Fill in the repository name.** The files ship with `tarun922/horrorxUAKS` placeholders. Replace them everywhere in one go:
+2. **Fill in the repository name.** The files ship with `OWNER/REPO` placeholders. Replace them everywhere in one go:
 
    ```bash
    node scripts/set-repo.mjs your-name/your-repo

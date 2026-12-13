@@ -30,8 +30,8 @@ These keep the project small, safe and easy to trust.
 You need Node.js 18.17 or newer and git.
 
 ```bash
-git clone https://github.com/tarun922/horrorxUAKS.git
-cd horrorxUAKS
+git clone https://github.com/OWNER/REPO.git
+cd REPO
 npm test                       # the whole suite, no install needed
 node testkit/seed.mjs          # demo gateway with fake providers, prints its address and a client key
 ```

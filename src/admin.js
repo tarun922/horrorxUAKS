@@ -1,5 +1,5 @@
 import { HttpError, safeJson, clip } from "./util.js";
-import { dispatch } from "./core/router.js";
+import { dispatch, attemptDetail } from "./core/router.js";
 import { readJson, sendJson } from "./http.js";
 
 const splitKeys = (v) =>
@@ -113,8 +113,8 @@ export async function handleAdmin(app, req, res, url) {
       return ok({ ok: true, text: String(text), provider: r.provider.id, model: r.target.model, ms: Date.now() - t0, attempts: r.attempts });
     } catch (e) {
       if (!(e instanceof HttpError)) throw e;
-      app.stats.record({ client: "web ui", route: clip(body.model, 80), status: e.status, ms: Date.now() - t0, attempts: e.extra?.attempts?.length || 0, stream: false, error: clip(e.message, 200) });
-      return ok({ ok: false, error: e.message, status: e.status, attempts: e.extra?.attempts || [], ms: Date.now() - t0 });
+      app.stats.record({ client: "web ui", route: clip(body.model, 80), status: e.status, ms: Date.now() - t0, attempts: e.extra?.attempts?.length || 0, stream: false, error: clip(e.message, 200), detail: e.detail || null });
+      return ok({ ok: false, error: e.message, status: e.status, attempts: e.detail || e.extra?.attempts || [], ms: Date.now() - t0 });
     }
   }
   throw new HttpError(404, `No admin route for ${m} ${p}.`, { code: "not_found" });

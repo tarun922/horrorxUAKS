@@ -3,7 +3,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { HttpError, errorBody, matchesAny, clip } from "./util.js";
-import { dispatch, pumpStream, uaksHeaders } from "./core/router.js";
+import { dispatch, pumpStream, uaksHeaders, attemptDetail } from "./core/router.js";
 import { toSse } from "./core/sse.js";
 import { handleAdmin } from "./admin.js";
 import { sendJson, readJson } from "./http.js";
@@ -93,7 +93,7 @@ async function handleProxy(app, req, res, pathname, cors) {
   } catch (e) {
     stopKeepAlive();
     if (e.status !== 499) {
-      app.stats.record({ client: client.label, route: clip(model, 80), status: e.status || 500, ms: Date.now() - t0, attempts: e.extra?.attempts?.length || 0, stream, error: clip(e.message, 200) });
+      app.stats.record({ client: client.label, route: clip(model, 80), status: e.status || 500, ms: Date.now() - t0, attempts: e.extra?.attempts?.length || 0, stream, error: clip(e.message, 200), detail: e.detail || null });
     }
     if (committed) {
       if (!res.destroyed) {
@@ -108,7 +108,7 @@ async function handleProxy(app, req, res, pathname, cors) {
   stopKeepAlive();
   const hdr = { ...cors, ...uaksHeaders(r) };
   const rec = (status, usage) =>
-    app.stats.record({ client: client.label, route: clip(model, 80), provider: r.provider.id, model: r.target.model, key: r.key.label, status, ms: Date.now() - t0, attempts: r.attempts.length, stream, tokens: usage?.total ?? null });
+    app.stats.record({ client: client.label, route: clip(model, 80), provider: r.provider.id, model: r.target.model, key: r.key.label, status, ms: Date.now() - t0, attempts: r.attempts.length, stream, tokens: usage?.total ?? null, detail: r.attempts.length > 1 ? attemptDetail(r.attempts) : null });
   const head = (extra = {}) => {
     if (committed) res.write(`: uaks provider=${r.provider.id} model=${r.target.model} attempts=${r.attempts.length}\n\n`);
     else res.writeHead(200, { ...sseHead, ...hdr, ...extra });
