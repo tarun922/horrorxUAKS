@@ -46,5 +46,5 @@ The first release.
 - Zero runtime dependencies. `firebase-admin` is optional.
 - Tested on Node.js 18, 20 and 22.
 
-[Unreleased]: https://github.com/OWNER/REPO/compare/v0.1.0...HEAD
-[0.1.0]: https://github.com/OWNER/REPO/releases/tag/v0.1.0
+[Unreleased]: https://github.com/tarun922/horrorxUAKS/compare/v0.1.0...HEAD
+[0.1.0]: https://github.com/tarun922/horrorxUAKS/releases/tag/v0.1.0
