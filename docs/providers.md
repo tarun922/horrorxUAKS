@@ -76,11 +76,11 @@ Every provider below is a built-in preset in the **Add provider** form (or `node
 | Preset | Provider | Base URL | Get a key | Example model | Free | URL |
 |---|---|---|---|---|---|---|
 | `openai` | OpenAI | `https://api.openai.com/v1` | [page](https://platform.openai.com/api-keys) | `gpt-4o-mini` | no | from memory |
-| `anthropic` | Anthropic (OpenAI-compatible layer) | `https://api.anthropic.com/v1` | [page](https://console.anthropic.com/settings/keys) | `claude-sonnet-4-5` | no | from memory |
+| `anthropic` | Anthropic | `https://api.anthropic.com/v1` | [page](https://console.anthropic.com/settings/keys) | `claude-sonnet-4-5` | no | from memory |
 | `xai` | xAI (Grok) | `https://api.x.ai/v1` | [page](https://console.x.ai) | `grok-4.1-fast` | no | checked |
 | `deepseek` | DeepSeek | `https://api.deepseek.com` | [page](https://platform.deepseek.com/api_keys) | `deepseek-chat` | no | checked |
 
-- **Anthropic (OpenAI-compatible layer):** Anthropic's OpenAI compatibility layer is meant for testing and does not support every feature. Fine for plain chat.
+- **Anthropic:** UAKS calls the native Messages API.
 - **xAI (Grok):** Create the key in the xAI console.
 - **DeepSeek:** Pay as you go and very cheap.
 

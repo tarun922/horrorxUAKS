@@ -169,6 +169,7 @@ function head({ root, title, description, url, abs404 = false }) {
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="dark">
+<meta name="google-site-verification" content="gZO1EbKRd0gik7xv-1tynl4towo5eINwhQJlUbFuTAM">
 <meta name="uaks-root" content="${base}">
 <title>${esc(title)}</title>
 <meta name="description" content="${esc(description)}">
@@ -287,6 +288,8 @@ fs.rmSync(dist, { recursive: true, force: true });
 fs.mkdirSync(path.join(dist, "assets"), { recursive: true });
 for (const f of fs.readdirSync(path.join(here, "assets"))) fs.copyFileSync(path.join(here, "assets", f), path.join(dist, "assets", f));
 fs.writeFileSync(path.join(dist, ".nojekyll"), "");
+// Google Search Console verification files must be served from the site root
+for (const f of fs.readdirSync(path.join(here, ".."))) if (/^google[0-9a-f]+\.html$/.test(f)) fs.copyFileSync(path.join(here, "..", f), path.join(dist, f));
 
 pages.forEach(render);
 pages.forEach((page, i) => {

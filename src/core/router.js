@@ -1,6 +1,10 @@
 import { HttpError, clip, safeJson } from "../util.js";
 import { cooldownFromHeaders } from "./pool.js";
 import { VERSION } from "../app.js";
+import { isAnthropicNative, messagesUrl, toMessages, fromMessage } from "../upstream/anthropic.js";
+import { chatReader } from "../upstream/anthropic-stream.js";
+import { adaptPayload } from "./adapt.js";
+import { isAuto, autoDispatch } from "../auto/index.js";
 
 const NOKEY = { id: "nokey", label: "no key", sealed: null };
 const DECODER = new TextDecoder();
@@ -126,7 +130,7 @@ function usageOf(textOrBuf) {
   return total == null && prompt == null ? null : { prompt, completion, total: total ?? (prompt || 0) + (completion || 0) };
 }
 
-async function tryOnce(app, provider, key, target, path, body, ctx) {
+async function tryOnce(app, provider, key, target, path, body, ctx, fixed) {
   const st = app.settings;
   let secret = "";
   if (key !== NOKEY) {
@@ -136,8 +140,12 @@ async function tryOnce(app, provider, key, target, path, body, ctx) {
       return { kind: "local", status: 0, message: e.message };
     }
   }
-  const payload = { ...body, model: target.model };
+  const payload = fixed || { ...body, model: target.model };
   for (const p of provider.dropParams || []) delete payload[p];
+  const native = path === "/chat/completions" && isAnthropicNative(provider.baseUrl);
+  const web = payload.uaks_web;
+  if (web && !native) delete payload.uaks_web;
+  if (web && /openrouter\.ai/.test(provider.baseUrl) && !payload.tools?.some((t) => t.type === "openrouter:web_search")) payload.tools = [...(payload.tools || []), { type: "openrouter:web_search" }];
   const headers = {
     ...app._authHeaders(provider, secret),
     "content-type": "application/json",
@@ -149,14 +157,16 @@ async function tryOnce(app, provider, key, target, path, body, ctx) {
   const timeoutMs = ctx.stream ? st.firstByteTimeoutMs : st.totalTimeoutMs;
   const timer = setTimeout(() => ac.abort(new Error("timeout")), timeoutMs);
   try {
-    const res = await fetch(provider.baseUrl + path, { method: "POST", headers, body: JSON.stringify(payload), signal: ac.signal });
+    const res = await fetch(native ? messagesUrl(provider.baseUrl) : provider.baseUrl + path, { method: "POST", headers, body: JSON.stringify(native ? toMessages(payload) : payload), signal: ac.signal });
     if (!res.ok) {
       const text = await res.text().catch(() => "");
-      return failure(res.status, text, res.headers);
+      const bad = failure(res.status, text, res.headers);
+      const next = !fixed && adaptPayload(payload, res.status, bad.message);
+      return next ? await tryOnce(app, provider, key, target, path, body, ctx, next) : bad;
     }
     const ct = res.headers.get("content-type") || "";
     if (ctx.stream && /text\/event-stream/i.test(ct) && res.body) {
-      const reader = res.body.getReader();
+      const reader = native ? chatReader(res.body.getReader()) : res.body.getReader();
       const first = await reader.read();
       if (first.done || !first.value?.length) return { kind: "server", status: 502, message: "The provider sent an empty stream." };
       const text = DECODER.decode(first.value);
@@ -167,7 +177,8 @@ async function tryOnce(app, provider, key, target, path, body, ctx) {
       }
       return { kind: "ok", stream: true, status: res.status, reader, first: Buffer.from(first.value) };
     }
-    const buf = Buffer.from(await res.arrayBuffer());
+    let buf = Buffer.from(await res.arrayBuffer());
+    if (native) buf = Buffer.from(JSON.stringify(fromMessage(JSON.parse(buf.toString("utf8")))));
     if (/json/i.test(ct) && buf.length < 256 * 1024) {
       const j = safeJson(buf.toString("utf8"));
       if (j?.error && !j.choices && !j.data && !j.output) {
@@ -187,7 +198,11 @@ async function tryOnce(app, provider, key, target, path, body, ctx) {
 }
 
 /** Runs one request through the chain: rotate keys, then fall through to the next target. */
-export async function dispatch(app, { path, body, signal, stream = false }) {
+export async function dispatch(app, args) {
+  return isAuto(args.body.model) ? autoDispatch(app, args, dispatchChain) : dispatchChain(app, args);
+}
+
+async function dispatchChain(app, { path, body, signal, stream = false }) {
   const chain = resolveChain(app, body.model);
   const attempts = [];
   let last = null;

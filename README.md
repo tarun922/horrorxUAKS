@@ -15,6 +15,10 @@
                                     web dashboard    └─►  your Ollama  (no key)
 ```
 
+## Multi-model orchestration
+
+Set your agent's model to `uaks/auto` for Fugu-like multi-model orchestration: each request goes to the models you picked for that kind of work. See [docs/auto-route.md](docs/auto-route.md).
+
 ## Why
 
 - Free tiers and paid keys run out. Agents crash when their one key does.

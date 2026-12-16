@@ -1,6 +1,7 @@
 import { HttpError, safeJson, clip } from "./util.js";
 import { dispatch, attemptDetail } from "./core/router.js";
 import { readJson, sendJson } from "./http.js";
+import { DEFAULT_AUTO } from "./auto/config.js";
 
 const splitKeys = (v) =>
   (Array.isArray(v) ? v : [v])
@@ -14,6 +15,7 @@ export async function handleAdmin(app, req, res, url) {
   const ok = (obj = {}, status = 200) => sendJson(res, status, obj);
   let g;
 
+  if (m === "GET" && p === "/auto") return ok({ auto: app.settings.auto || DEFAULT_AUTO });
   if (m === "GET" && p === "/state") return ok(app.publicState());
   if (m === "GET" && p === "/stats") {
     return ok({ series: app.stats.series(90), lastMinute: app.stats.lastMinute(), totals: app.stats.total, recent: app.stats.list(Math.min(200, Number(url.searchParams.get("limit")) || 50)) });

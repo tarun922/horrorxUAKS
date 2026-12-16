@@ -6,6 +6,9 @@ import { ID_RE, ALIAS_RE, HttpError, rid, slug, clip, clamp } from "./util.js";
 
 export const VERSION = "0.1.0";
 export const STRATEGIES = ["round-robin", "least-used", "random", "priority"];
+import { isAnthropicNative } from "./upstream/anthropic.js";
+import { cleanAuto } from "./auto/config.js";
+
 export const DEFAULT_SETTINGS = {
   keyStrategy: "round-robin",
   maxKeyAttempts: 3,
@@ -312,6 +315,7 @@ export class App {
   // ---------- settings ----------
   async updateSettings(patch = {}) {
     const s = { ...this.settings };
+    if (patch.auto != null) s.auto = cleanAuto(patch.auto);
     if (patch.keyStrategy != null) {
       if (!STRATEGIES.includes(patch.keyStrategy)) throw new HttpError(400, "Unknown key strategy.");
       s.keyStrategy = patch.keyStrategy;
@@ -444,7 +448,8 @@ export class App {
   // ---------- upstream helpers ----------
   _authHeaders(p, secret) {
     const h = { "user-agent": `horrorx-uaks/${VERSION}`, accept: "application/json", ...(p.headers || {}) };
-    if (p.authStyle === "x-api-key") h["x-api-key"] = secret;
+    if (isAnthropicNative(p.baseUrl)) Object.assign(h, { "x-api-key": secret, "anthropic-version": "2023-06-01" });
+    else if (p.authStyle === "x-api-key") h["x-api-key"] = secret;
     else if (p.authStyle !== "none") h.authorization = `Bearer ${secret}`;
     return h;
   }

@@ -85,8 +85,8 @@ export const PRESETS = [
 
   // ---- model makers ----
   P("Model makers", "openai", "OpenAI", "https://api.openai.com/v1", { example: "gpt-4o-mini", keyUrl: "https://platform.openai.com/api-keys" }),
-  P("Model makers", "anthropic", "Anthropic (OpenAI-compatible layer)", "https://api.anthropic.com/v1", {
-    example: "claude-sonnet-4-5", keyUrl: "https://console.anthropic.com/settings/keys", note: "Anthropic's OpenAI compatibility layer is meant for testing and does not support every feature. Fine for plain chat.",
+  P("Model makers", "anthropic", "Anthropic", "https://api.anthropic.com/v1", {
+    example: "claude-sonnet-4-5", keyUrl: "https://console.anthropic.com/settings/keys", note: "UAKS calls the native Messages API.",
   }),
   P("Model makers", "xai", "xAI (Grok)", "https://api.x.ai/v1", { verified: true, example: "grok-4.1-fast", keyUrl: "https://console.x.ai", note: "Create the key in the xAI console." }),
   P("Model makers", "deepseek", "DeepSeek", "https://api.deepseek.com", { verified: true, example: "deepseek-chat", keyUrl: "https://platform.deepseek.com/api_keys", note: "Pay as you go and very cheap." }),

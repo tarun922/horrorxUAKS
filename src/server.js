@@ -5,6 +5,7 @@ import { fileURLToPath } from "node:url";
 import { HttpError, errorBody, matchesAny, clip } from "./util.js";
 import { dispatch, pumpStream, uaksHeaders, attemptDetail } from "./core/router.js";
 import { toSse } from "./core/sse.js";
+import { handleCompat, isCompat } from "./compat/handler.js";
 import { handleAdmin } from "./admin.js";
 import { sendJson, readJson } from "./http.js";
 import { VERSION } from "./app.js";
@@ -13,6 +14,9 @@ const WEB = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "web")
 const UI_FILES = {
   "/ui": ["index.html", "text/html; charset=utf-8"],
   "/ui/": ["index.html", "text/html; charset=utf-8"],
+  "/ui/auto": ["auto.html", "text/html; charset=utf-8"],
+  "/ui/auto.js": ["auto.js", "text/javascript; charset=utf-8"],
+  "/ui/auto.css": ["auto.css", "text/css; charset=utf-8"],
   "/ui/app.css": ["app.css", "text/css; charset=utf-8"],
   "/ui/app.js": ["app.js", "text/javascript; charset=utf-8"],
   "/ui/favicon.svg": ["favicon.svg", "image/svg+xml"],
@@ -42,6 +46,7 @@ function corsHeaders(app, req) {
 function listModels(app) {
   const created = Math.floor(Date.now() / 1000);
   const data = [];
+  data.push({ id: "uaks/auto", object: "model", created, owned_by: "uaks" });
   for (const a of app.aliases.values()) if (a.enabled !== false) data.push({ id: a.id, object: "model", created, owned_by: "uaks" });
   for (const p of app.providers.values()) {
     if (p.enabled === false) continue;
@@ -159,10 +164,12 @@ export function createServer(app) {
     let cors = {};
     try {
       const url = new URL(req.url, "http://localhost");
-      const p = url.pathname;
+      // some tools leave /v1 out of the base URL, others add it twice
+      let p = url.pathname.replace(/^\/v1\/v1\//, "/v1/");
+      if (/^\/(chat\/completions|completions|embeddings|models|messages(\/count_tokens)?|responses)$/.test(p)) p = "/v1" + p;
       const tunneled = isTunneled(req);
 
-      if (p.startsWith("/v1/") || p === "/.well-known/uaks") {
+      if (p.startsWith("/v1/") || p.startsWith("/v1beta/") || p === "/.well-known/uaks") {
         cors = corsHeaders(app, req);
         if (req.method === "OPTIONS") {
           res.writeHead(204, cors);
@@ -176,6 +183,10 @@ export function createServer(app) {
       if (p === "/v1/models" && req.method === "GET") {
         app.authenticate(req);
         return sendJson(res, 200, listModels(app), cors);
+      }
+      if (isCompat(p)) {
+        if (req.method !== "POST") throw new HttpError(405, "Use POST.");
+        return await handleCompat(app, req, res, p, cors);
       }
       if (PROXY_PATHS.has(p)) {
         if (req.method !== "POST") throw new HttpError(405, "Use POST.");
