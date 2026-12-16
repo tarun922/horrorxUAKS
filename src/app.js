@@ -7,6 +7,7 @@ import { ID_RE, ALIAS_RE, HttpError, rid, slug, clip, clamp } from "./util.js";
 export const VERSION = "0.1.0";
 export const STRATEGIES = ["round-robin", "least-used", "random", "priority"];
 import { isAnthropicNative } from "./upstream/anthropic.js";
+import { validateAuto } from "./auto/validate.js";
 import { cleanAuto } from "./auto/config.js";
 
 export const DEFAULT_SETTINGS = {
@@ -315,7 +316,10 @@ export class App {
   // ---------- settings ----------
   async updateSettings(patch = {}) {
     const s = { ...this.settings };
-    if (patch.auto != null) s.auto = cleanAuto(patch.auto);
+    if (patch.auto != null) {
+      s.auto = cleanAuto(patch.auto);
+      validateAuto(this, s.auto);
+    }
     if (patch.keyStrategy != null) {
       if (!STRATEGIES.includes(patch.keyStrategy)) throw new HttpError(400, "Unknown key strategy.");
       s.keyStrategy = patch.keyStrategy;

@@ -1,2 +1,12 @@
-.auto { max-width: 760px; margin: 0 auto; padding: 24px 16px; }
-.auto textarea { width: 100%; min-height: 60vh; font: 13px/1.5 monospace; box-sizing: border-box; }
+.auto { max-width: 760px; margin: 0 auto; padding: 24px 16px 96px; }
+.auto .sub { color: var(--ash); }
+.panel { background: var(--slab); border: 1px solid var(--steel); border-radius: 10px; padding: 16px; margin: 14px 0; display: grid; gap: 12px; }
+.auto label { display: grid; gap: 4px; }
+.auto .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.auto .row input[type="checkbox"] { width: auto; }
+.auto h2 { margin: 0; font-family: var(--serif); }
+.chip { background: var(--slab2); border-radius: 6px; padding: 4px 8px; display: flex; gap: 6px; align-items: center; font-family: var(--mono); font-size: 13px; overflow-wrap: anywhere; }
+.chip button { background: none; border: 0; color: var(--blood); cursor: pointer; }
+.bar { position: sticky; bottom: 0; background: var(--tile); padding: 12px 0; display: flex; gap: 8px; flex-wrap: wrap; }
+#msg.bad { color: var(--blood); }
+#msg.good { color: var(--vein); }

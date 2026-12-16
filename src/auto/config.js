@@ -1,6 +1,8 @@
 import { clip } from "../util.js";
+import { cleanMulti } from "../multi/config.js";
 
 export const DEFAULT_AUTO = {
+  multi: { models: [], lead: "", waitSeconds: 45 },
   enabled: true,
   judge: "",
   categories: [
@@ -21,5 +23,5 @@ export function cleanAuto(input = {}) {
     mode: c?.mode === "council" ? "council" : "single",
     ...(Number(c?.maxChars) > 0 ? { maxChars: Number(c.maxChars) } : {}),
   }));
-  return { enabled: input.enabled !== false, judge: String(input.judge || "").trim(), categories };
+  return { enabled: input.enabled !== false, judge: String(input.judge || "").trim(), categories, multi: cleanMulti(input.multi) };
 }

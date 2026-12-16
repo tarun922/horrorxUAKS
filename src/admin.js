@@ -1,7 +1,8 @@
 import { HttpError, safeJson, clip } from "./util.js";
 import { dispatch, attemptDetail } from "./core/router.js";
 import { readJson, sendJson } from "./http.js";
-import { DEFAULT_AUTO } from "./auto/config.js";
+import { DEFAULT_AUTO, cleanAuto } from "./auto/config.js";
+import { plan } from "./auto/plan.js";
 
 const splitKeys = (v) =>
   (Array.isArray(v) ? v : [v])
@@ -15,7 +16,16 @@ export async function handleAdmin(app, req, res, url) {
   const ok = (obj = {}, status = 200) => sendJson(res, status, obj);
   let g;
 
-  if (m === "GET" && p === "/auto") return ok({ auto: app.settings.auto || DEFAULT_AUTO });
+  if (m === "GET" && p === "/auto") {
+    const models = [...app.aliases.keys()];
+    for (const pr of app.providers.values()) for (const id of new Set([...(pr.models || []), ...(app.models.get(pr.id)?.ids || [])])) models.push(`${pr.id}/${id}`);
+    return ok({ auto: app.settings.auto || DEFAULT_AUTO, defaults: DEFAULT_AUTO, models: models.slice(0, 2000) });
+  }
+  if (m === "POST" && p === "/auto/preview") {
+    const b = await readJson(req);
+    const cfg = cleanAuto(b.auto);
+    return ok(plan(app, cfg, { messages: [{ role: "user", content: String(b.text || "") }] }));
+  }
   if (m === "GET" && p === "/state") return ok(app.publicState());
   if (m === "GET" && p === "/stats") {
     return ok({ series: app.stats.series(90), lastMinute: app.stats.lastMinute(), totals: app.stats.total, recent: app.stats.list(Math.min(200, Number(url.searchParams.get("limit")) || 50)) });

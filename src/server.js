@@ -15,7 +15,12 @@ const UI_FILES = {
   "/ui": ["index.html", "text/html; charset=utf-8"],
   "/ui/": ["index.html", "text/html; charset=utf-8"],
   "/ui/auto": ["auto.html", "text/html; charset=utf-8"],
-  "/ui/auto.js": ["auto.js", "text/javascript; charset=utf-8"],
+  "/ui/auto/multi.js": ["auto/multi.js", "text/javascript; charset=utf-8"],
+  "/ui/auto/main.js": ["auto/main.js", "text/javascript; charset=utf-8"],
+  "/ui/auto/api.js": ["auto/api.js", "text/javascript; charset=utf-8"],
+  "/ui/auto/dom.js": ["auto/dom.js", "text/javascript; charset=utf-8"],
+  "/ui/auto/card.js": ["auto/card.js", "text/javascript; charset=utf-8"],
+  "/ui/auto/tools.js": ["auto/tools.js", "text/javascript; charset=utf-8"],
   "/ui/auto.css": ["auto.css", "text/css; charset=utf-8"],
   "/ui/app.css": ["app.css", "text/css; charset=utf-8"],
   "/ui/app.js": ["app.js", "text/javascript; charset=utf-8"],
@@ -46,6 +51,7 @@ function corsHeaders(app, req) {
 function listModels(app) {
   const created = Math.floor(Date.now() / 1000);
   const data = [];
+  data.push({ id: "uaks/multi", object: "model", created, owned_by: "uaks" });
   data.push({ id: "uaks/auto", object: "model", created, owned_by: "uaks" });
   for (const a of app.aliases.values()) if (a.enabled !== false) data.push({ id: a.id, object: "model", created, owned_by: "uaks" });
   for (const p of app.providers.values()) {

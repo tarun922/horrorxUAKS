@@ -111,6 +111,11 @@ node bin/uaks.js start</code></pre></div>
   <p>Rate limits, revoked keys, empty credit and provider outages are all handled the same way: skip, rotate, fall back. <a href="${docs("how-it-works")}">See every case</a>.</p>
 </section>`;
 
+  const multi = `<section class="wrap section" id="multi">
+  <h2>Two or three models on one task</h2>
+  <p class="lead">Ask for <code>uaks/multi</code>: models propose in parallel, and one lead writes the answer. Only the lead touches your tools. <code>uaks/auto</code> picks models by the kind of work. <a href="${ctx.root}docs/multi-route/">How it works</a></p>
+</section>`;
+
   const flow = `<section class="wrap section" id="how-it-works">
   <h2>One address in front of everything</h2>
   <figure class="flow">
@@ -196,5 +201,5 @@ ${names.map((n, i) => `  <div class="code tab-panel" role="tabpanel" id="panel-$
   </div>
 </section>`;
 
-  return [hero, seen, flow, shot, az, providers, connect, keys, end].join("\n");
+  return [hero, seen, multi, flow, shot, az, providers, connect, keys, end].join("\n");
 }

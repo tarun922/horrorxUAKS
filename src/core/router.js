@@ -3,6 +3,7 @@ import { cooldownFromHeaders } from "./pool.js";
 import { VERSION } from "../app.js";
 import { isAnthropicNative, messagesUrl, toMessages, fromMessage } from "../upstream/anthropic.js";
 import { chatReader } from "../upstream/anthropic-stream.js";
+import { MULTI_MODEL, multiDispatch } from "../multi/index.js";
 import { adaptPayload } from "./adapt.js";
 import { isAuto, autoDispatch } from "../auto/index.js";
 
@@ -199,6 +200,7 @@ async function tryOnce(app, provider, key, target, path, body, ctx, fixed) {
 
 /** Runs one request through the chain: rotate keys, then fall through to the next target. */
 export async function dispatch(app, args) {
+  if (args.body.model === MULTI_MODEL) return multiDispatch(app, args, dispatchChain);
   return isAuto(args.body.model) ? autoDispatch(app, args, dispatchChain) : dispatchChain(app, args);
 }
 

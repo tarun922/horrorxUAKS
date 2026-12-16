@@ -8,6 +8,7 @@ export const NAV = [
       { src: "docs/recipes.md", slug: "recipes" },
       { src: "docs/agents.md", slug: "agents" },
       { src: "docs/auto-route.md", slug: "auto-route" },
+      { src: "docs/multi-route.md", slug: "multi-route" },
     ],
   },
   {
