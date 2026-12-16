@@ -25,12 +25,20 @@ export async function handleCompat(app, req, res, path, cors) {
   if (g && gKey) req.headers["x-api-key"] = gKey;
   const client = app.authenticate(req);
   const body = await readJson(req, app.config.maxBodyBytes);
+  if (!body || typeof body !== "object" || Array.isArray(body)) throw new HttpError(400, "The request body must be a JSON object.");
+  if (body.previous_response_id) throw new HttpError(400, "UAKS does not store responses. Send the full conversation in `input`.", { code: "previous_response_not_supported" });
   const estimate = () => Math.ceil(JSON.stringify(body).length / 4);
   if (path.endsWith("count_tokens")) return sendJson(res, 200, { input_tokens: estimate() }, cors);
   if (g?.[2] === "countTokens") return sendJson(res, 200, { totalTokens: estimate() }, cors);
   const kind = g ? "gemini" : path === "/v1/messages" ? "anthropic" : "responses";
   const wantStream = g ? g[2] === "streamGenerateContent" : !!body.stream;
-  const { chat, custom } = g ? { chat: fromGemini(body, decodeURIComponent(g[1])) } : kind === "anthropic" ? { chat: fromAnthropic(body) } : fromResponses(body);
+  let chat;
+  let custom;
+  try {
+    ({ chat, custom } = g ? { chat: fromGemini(body, decodeURIComponent(g[1])) } : kind === "anthropic" ? { chat: fromAnthropic(body) } : fromResponses(body));
+  } catch {
+    throw new HttpError(400, "The request body does not match this API's format.", { code: "invalid_request" });
+  }
   const asked = chat.model;
   if (wantsWeb(body)) chat.uaks_web = true;
   chat.model = mapModel(app, chat.model);
@@ -38,7 +46,13 @@ export async function handleCompat(app, req, res, path, cors) {
     if (!matchesAny(client.models, m.trim())) throw new HttpError(403, `This client key may not use "${m.trim()}".`, { type: "permission_error", code: "model_not_allowed" });
 
   const ac = new AbortController();
-  res.on("close", () => !res.writableEnded && ac.abort());
+  let upstream;
+  // the router stops listening to the signal once headers arrive, so a live stream is cancelled here
+  res.on("close", () => {
+    if (res.writableEnded) return;
+    ac.abort();
+    upstream?.cancel().catch(() => {});
+  });
   let ping;
   if (wantStream) {
     res.writeHead(200, { ...cors, "content-type": "text/event-stream; charset=utf-8", "cache-control": "no-cache" });
@@ -47,6 +61,8 @@ export async function handleCompat(app, req, res, path, cors) {
   const record = (extra) => app.stats.record({ client: client.label, route: clip(chat.model, 80), ms: Date.now() - t0, stream: wantStream, ...extra });
   try {
     const r = await dispatch(app, { path: "/chat/completions", body: { ...chat, stream: wantStream }, signal: ac.signal, stream: wantStream });
+    upstream = r.out.reader;
+    if (res.destroyed) upstream?.cancel().catch(() => {});
     const writer = wantStream && (kind === "gemini" ? geminiStream(res) : kind === "anthropic" ? anthropicStream(res, asked) : responsesStream(res, custom));
     const all = collector();
     let end;
@@ -72,9 +88,11 @@ export async function handleCompat(app, req, res, path, cors) {
   } catch (e) {
     record({ status: e.status || 500, attempts: e.extra?.attempts?.length || 0, error: clip(e.message, 200), detail: e.detail || null });
     const error = { type: e.type || "api_error", code: e.code, message: e.message };
+    if (wantStream && kind === "gemini") return res.end(`data: ${JSON.stringify({ error: { code: e.status || 500, message: e.message, status: "INTERNAL" } })}\n\n`);
     if (wantStream) return res.end(anthropic ? sse("error", { error }) : sse("response.failed", { response: { status: "failed", error } }));
     sendJson(res, e.status || 500, { type: "error", error }, cors);
   } finally {
     clearInterval(ping);
+    upstream?.cancel().catch(() => {});
   }
 }

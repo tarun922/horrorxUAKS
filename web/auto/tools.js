@@ -14,5 +14,6 @@ export async function importFile(file) {
   }
   if (!Array.isArray(cfg?.categories) || cfg.categories.some((c) => !Array.isArray(c?.targets) || !Array.isArray(c?.keywords)))
     throw new Error("That file is not a uaks/auto export.");
+  if (cfg.multi && !Array.isArray(cfg.multi.models)) delete cfg.multi;
   return cfg;
 }

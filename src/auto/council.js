@@ -32,7 +32,7 @@ export async function council(app, args, targets, judge, run) {
     // the judge failed: a finished draft is better than an error
     const spare = drafts.find((d) => d.status === "fulfilled");
     if (!spare || args.signal?.aborted) throw e;
-    return { ...spare.value, attempts };
+    return { ...spare.value, out: { ...spare.value.out, wantsStream: !!args.stream }, attempts };
   }
   final.attempts = [...attempts, ...final.attempts];
   return final;

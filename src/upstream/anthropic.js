@@ -11,7 +11,7 @@ const block = (p) => {
   const d = url.match(/^data:([^;]+);base64,(.*)$/);
   return { type: "image", source: d ? { type: "base64", media_type: d[1], data: d[2] } : { type: "url", url } };
 };
-const blocks = (c) => (Array.isArray(c) ? c.map(block) : c ? [{ type: "text", text: c }] : []);
+const blocks = (c) => (Array.isArray(c) ? c.map(block) : c ? [{ type: "text", text: c }] : []).filter((b) => b.type !== "text" || b.text);
 const parse = (s) => {
   try {
     return JSON.parse(s || "{}");
@@ -33,6 +33,7 @@ export function toMessages(chat) {
       m.role === "tool"
         ? [{ type: "tool_result", tool_use_id: m.tool_call_id, content: textOf(m.content) }]
         : [...blocks(m.content), ...(m.tool_calls || []).map((t) => ({ type: "tool_use", id: t.id, name: t.function.name, input: parse(t.function.arguments) }))];
+    if (!content.length) continue;
     const last = messages.at(-1);
     if (last?.role === role) last.content.push(...content);
     else messages.push({ role, content });
