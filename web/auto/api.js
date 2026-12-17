@@ -5,7 +5,7 @@ export async function api(path, method = "GET", body) {
       method,
       headers: { authorization: "Bearer " + (sessionStorage.getItem("uaks-admin") || ""), "content-type": "application/json" },
       body: body && JSON.stringify(body),
-      signal: AbortSignal.timeout(15000),
+      signal: AbortSignal.timeout(120000),
     });
   } catch {
     throw new Error("UAKS is not responding. Check that it is running.");

@@ -17,6 +17,8 @@
 
 ## Multi-model orchestration
 
+> **`uaks/agent`** adds web search, skills and MCP tools. [Details](docs/agent.md)
+
 > **New: `uaks/multi`** puts 2 to 3 models on the same task, with one lead writing the answer. [How it works](docs/multi-route.md)
 
 Set your agent's model to `uaks/auto` for Fugu-like multi-model orchestration: each request goes to the models you picked for that kind of work. See [docs/auto-route.md](docs/auto-route.md).

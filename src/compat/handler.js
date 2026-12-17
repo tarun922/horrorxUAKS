@@ -60,7 +60,7 @@ export async function handleCompat(app, req, res, path, cors) {
   }
   const record = (extra) => app.stats.record({ client: client.label, route: clip(chat.model, 80), ms: Date.now() - t0, stream: wantStream, ...extra });
   try {
-    const r = await dispatch(app, { path: "/chat/completions", body: { ...chat, stream: wantStream }, signal: ac.signal, stream: wantStream });
+    const r = await dispatch(app, { path: "/chat/completions", body: { ...chat, stream: wantStream }, signal: ac.signal, stream: wantStream, allowed: client.models });
     upstream = r.out.reader;
     if (res.destroyed) upstream?.cancel().catch(() => {});
     const writer = wantStream && (kind === "gemini" ? geminiStream(res) : kind === "anthropic" ? anthropicStream(res, asked) : responsesStream(res, custom));
@@ -89,7 +89,7 @@ export async function handleCompat(app, req, res, path, cors) {
     record({ status: e.status || 500, attempts: e.extra?.attempts?.length || 0, error: clip(e.message, 200), detail: e.detail || null });
     const error = { type: e.type || "api_error", code: e.code, message: e.message };
     if (wantStream && kind === "gemini") return res.end(`data: ${JSON.stringify({ error: { code: e.status || 500, message: e.message, status: "INTERNAL" } })}\n\n`);
-    if (wantStream) return res.end(anthropic ? sse("error", { error }) : sse("response.failed", { response: { status: "failed", error } }));
+    if (wantStream) return res.end(kind === "anthropic" ? sse("error", { error }) : sse("response.failed", { response: { status: "failed", error } }));
     sendJson(res, e.status || 500, { type: "error", error }, cors);
   } finally {
     clearInterval(ping);

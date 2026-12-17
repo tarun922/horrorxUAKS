@@ -20,7 +20,15 @@ export class FileStore extends CachedStore {
     if (this.watchFile) {
       fs.watchFile(this.file, { interval: 1000, persistent: false }, () => {
         if (this._diskSig() !== this.sig) {
-          this._load();
+          try {
+            this._load();
+          } catch (e) {
+            // keep the last good copy; another program may still be writing the file
+            this.status.error = e.message;
+            console.error("[uaks]", e.message);
+            return;
+          }
+          this.status.error = null;
           for (const s of SECTIONS) this.emit(s);
         }
       });

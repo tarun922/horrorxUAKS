@@ -4,7 +4,12 @@ import { VERSION } from "../app.js";
 import { isAnthropicNative, messagesUrl, toMessages, fromMessage } from "../upstream/anthropic.js";
 import { chatReader } from "../upstream/anthropic-stream.js";
 import { MULTI_MODEL, multiDispatch } from "../multi/index.js";
-import { adaptPayload } from "./adapt.js";
+import { AGENT_MODEL, agentDispatch } from "../agent/index.js";
+import { narrow } from "./access.js";
+import { idleReader } from "./idle.js";
+import { repair } from "../free/repair.js";
+import { parseCalls } from "../free/tools.js";
+import { markDead, isDead } from "../free/dead.js";
 import { isAuto, autoDispatch } from "../auto/index.js";
 
 const NOKEY = { id: "nokey", label: "no key", sealed: null };
@@ -131,7 +136,7 @@ function usageOf(textOrBuf) {
   return total == null && prompt == null ? null : { prompt, completion, total: total ?? (prompt || 0) + (completion || 0) };
 }
 
-async function tryOnce(app, provider, key, target, path, body, ctx, fixed) {
+async function tryOnce(app, provider, key, target, path, body, ctx, fixed, depth = 0, emulated = null) {
   const st = app.settings;
   let secret = "";
   if (key !== NOKEY) {
@@ -162,12 +167,12 @@ async function tryOnce(app, provider, key, target, path, body, ctx, fixed) {
     if (!res.ok) {
       const text = await res.text().catch(() => "");
       const bad = failure(res.status, text, res.headers);
-      const next = !fixed && adaptPayload(payload, res.status, bad.message);
-      return next ? await tryOnce(app, provider, key, target, path, body, ctx, next) : bad;
+      const next = depth < 3 && repair(payload, res.status, bad.message);
+      return next ? await tryOnce(app, provider, key, target, path, body, ctx, next.payload, depth + 1, next.tools || emulated) : bad;
     }
     const ct = res.headers.get("content-type") || "";
     if (ctx.stream && /text\/event-stream/i.test(ct) && res.body) {
-      const reader = native ? chatReader(res.body.getReader()) : res.body.getReader();
+      const reader = idleReader(native ? chatReader(res.body.getReader()) : res.body.getReader(), st.totalTimeoutMs);
       const first = await reader.read();
       if (first.done || !first.value?.length) return { kind: "server", status: 502, message: "The provider sent an empty stream." };
       const text = DECODER.decode(first.value);
@@ -180,6 +185,7 @@ async function tryOnce(app, provider, key, target, path, body, ctx, fixed) {
     }
     let buf = Buffer.from(await res.arrayBuffer());
     if (native) buf = Buffer.from(JSON.stringify(fromMessage(JSON.parse(buf.toString("utf8")))));
+    if (emulated) buf = Buffer.from(JSON.stringify(parseCalls(JSON.parse(buf.toString("utf8")), emulated)));
     if (/json/i.test(ct) && buf.length < 256 * 1024) {
       const j = safeJson(buf.toString("utf8"));
       if (j?.error && !j.choices && !j.data && !j.output) {
@@ -199,19 +205,37 @@ async function tryOnce(app, provider, key, target, path, body, ctx, fixed) {
 }
 
 /** Runs one request through the chain: rotate keys, then fall through to the next target. */
-export async function dispatch(app, args) {
+export async function dispatch(app, input) {
+  const args = narrow(input);
+  if (args.body.model === AGENT_MODEL) return agentDispatch(app, args, (a, x) => autoDispatch(a, x, dispatchChain));
   if (args.body.model === MULTI_MODEL) return multiDispatch(app, args, dispatchChain);
   return isAuto(args.body.model) ? autoDispatch(app, args, dispatchChain) : dispatchChain(app, args);
 }
 
-async function dispatchChain(app, { path, body, signal, stream = false }) {
-  const chain = resolveChain(app, body.model);
+async function dispatchChain(app, args) {
+  try {
+    return await runChain(app, args);
+  } catch (e) {
+    const wait = Number(e.headers?.["retry-after"]);
+    if (!app.settings.auto?.saver || e.status !== 429 || !(wait <= 20) || args.signal?.aborted) throw e;
+    await new Promise((ok) => setTimeout(ok, wait * 1000));
+    return runChain(app, args);
+  }
+}
+
+async function runChain(app, { path, body, signal, stream = false, allow }) {
+  const chain = resolveChain(app, body.model).filter((t) => !allow || allow(t));
+  if (!chain.length && allow) throw new HttpError(403, "This client key may not use any model behind this route.", { type: "permission_error", code: "model_not_allowed" });
   const attempts = [];
   let last = null;
   for (const target of chain) {
     const provider = app.providers.get(target.provider);
     if (!provider || provider.enabled === false) {
       attempts.push({ provider: target.provider, model: target.model, skipped: "provider disabled" });
+      continue;
+    }
+    if (chain.length > 1 && isDead(app, target)) {
+      attempts.push({ provider: provider.id, model: target.model, skipped: "model was reported gone" });
       continue;
     }
     if (app.pool.breakerOpen(provider.id)) {
@@ -236,6 +260,7 @@ async function dispatchChain(app, { path, body, signal, stream = false }) {
         return { out, attempts, target, provider, key };
       }
       last = out;
+      markDead(app, target, out);
       if (out.kind === "content") {
         if (key !== NOKEY) app.pool.neutral(key.id); // the text was refused: not the key's fault, not the provider's
       } else if (key !== NOKEY) app.pool.fail(key.id, target.model, provider.id, out);
@@ -301,6 +326,8 @@ export async function pumpStream(out, res) {
   const { reader, first } = out;
   let tail = Buffer.from(first).subarray(-4096);
   let closed = res.destroyed;
+  const isEnd = (t) => /\[DONE\]|"finish_reason"\s*:\s*"/.test(t.toString("utf8"));
+  let complete = isEnd(tail);
   const closedP = new Promise((r) => res.once("close", () => { closed = true; r(); }));
   try {
     res.write(first);
@@ -309,8 +336,10 @@ export async function pumpStream(out, res) {
       if (done || closed) break;
       const b = Buffer.from(value);
       tail = Buffer.concat([tail, b]).subarray(-4096);
+      complete ||= isEnd(tail);
       if (!res.write(b)) await Promise.race([new Promise((r) => res.once("drain", r)), closedP]);
     }
+    if (!closed && !complete) throw new Error("the stream ended before the answer was finished");
     if (!closed) res.end();
   } catch (e) {
     if (!closed) {

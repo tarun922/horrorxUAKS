@@ -1,4 +1,6 @@
 import { h } from "./dom.js";
+import { picker } from "./picker.js";
+import { chips } from "./chips.js";
 
 const field = (label, props) => h("label", {}, label, h("input", props));
 const button = (text, onclick) => h("button", { type: "button", className: "btn small", textContent: text, onclick });
@@ -11,16 +13,7 @@ export function card(cfg, i, redraw) {
     [list[i], list[i + d]] = [list[i + d], list[i]];
     redraw();
   };
-  const chips = c.targets.map((t, n) =>
-    h("span", { className: "chip" }, `${n + 1}. ${t}`, h("button", { type: "button", textContent: "✕", ariaLabel: `Remove ${t}`, onclick: () => (c.targets.splice(n, 1), redraw()) }))
-  );
-  const add = h("input", { placeholder: "Add model, then press Enter" });
-  add.setAttribute("list", "models");
-  add.addEventListener("change", () => {
-    const v = add.value.trim();
-    if (v && !c.targets.includes(v)) c.targets.push(v);
-    redraw();
-  });
+  const add = picker({ placeholder: "Add a model", keep: false, onPick: (v) => (c.targets.includes(v) || c.targets.push(v), redraw()) });
   const mode = h("select", { onchange: (e) => (c.mode = e.target.value) }, h("option", { value: "single", textContent: "Single: try in order" }), h("option", { value: "council", textContent: "Council: draft, then judge" }));
   mode.value = c.mode;
 
@@ -30,7 +23,7 @@ export function card(cfg, i, redraw) {
     field("Keywords (comma separated)", { value: c.keywords.join(", "), onchange: (e) => (c.keywords = e.target.value.split(",").map((s) => s.trim()).filter(Boolean)) }),
     field("Also catch messages up to this many characters", { type: "number", min: 0, value: c.maxChars || "", onchange: (e) => (c.maxChars = Number(e.target.value) || undefined) }),
     h("label", {}, "Mode", mode),
-    h("div", { className: "row" }, ...chips, c.targets.length ? null : h("span", { className: "sub", textContent: "No models yet: all enabled routes are used." })),
+    chips(c.targets, redraw, "No models yet: all enabled routes are used."),
     add
   );
 }

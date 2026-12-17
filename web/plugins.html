@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Plugins | horrorxUAKS</title>
+<link rel="stylesheet" href="/ui/app.css">
+<link rel="stylesheet" href="/ui/plugins.css">
+</head>
+<body>
+<main class="plugins">
+<a href="/ui/">← Dashboard</a>
+<h1>Plugins</h1>
+<p class="sub">Extra abilities for <code>uaks/agent</code>.</p>
+<div class="columns">
+<section class="box">
+<h2>Skills</h2>
+<p id="count" class="sub">Loading…</p>
+<label>GitHub repository<input id="repo" value="sickn33/agentic-awesome-skills"></label>
+<label>Only names containing (optional)<input id="filter" placeholder="python"></label>
+<button class="btn primary" id="install" type="button">Install skills</button>
+<div id="progress" hidden><progress id="bar" max="1"></progress><p id="step" role="status"></p></div>
+<input id="search" type="search" placeholder="Search installed skills" aria-label="Search installed skills">
+<div id="skills" class="list"></div>
+</section>
+<section class="box">
+<h2>MCP servers</h2>
+<p class="sub">Programs that run on your computer. Add only ones you trust.</p>
+<div id="servers" class="list"></div>
+<div id="presets" class="presets"></div>
+<label>Or paste the config from a server's README<textarea id="json" rows="5" placeholder='{"mcpServers":{"name":{"command":"npx","args":["-y","package"]}}}'></textarea></label>
+<button class="btn" id="add" type="button">Add server</button>
+</section>
+</div>
+</main>
+<div id="toasts" aria-live="polite"></div>
+<script type="module" src="/ui/plugins/main.js"></script>
+</body>
+</html>

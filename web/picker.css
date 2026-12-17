@@ -1,0 +1,16 @@
+.auto .field { display: grid; gap: 6px; }
+.auto input, .auto select, .auto textarea { width: 100%; box-sizing: border-box; }
+.auto h1 { margin-bottom: 4px; }
+.auto .panel { padding: 20px; border-radius: 14px; }
+.picker { position: relative; }
+.menu { position: absolute; z-index: 20; left: 0; right: 0; top: calc(100% + 4px); background: var(--slab2); border: 1px solid var(--steel); border-radius: 10px; box-shadow: 0 12px 32px rgb(0 0 0 / 0.45); }
+.menu[hidden] { display: none; }
+.auto .menu-free { display: flex; gap: 8px; align-items: center; padding: 8px 12px; border-bottom: 1px solid var(--steel); }
+.auto .menu-free input { width: auto; }
+.menu-rows { max-height: 300px; overflow-y: auto; padding: 4px; }
+.menu-group { padding: 8px 8px 2px; color: var(--amber); font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em; }
+.menu-rows button { display: flex; justify-content: space-between; gap: 8px; width: 100%; padding: 7px 8px; border: 0; border-radius: 6px; background: none; color: var(--bone); font: 13px var(--mono); text-align: left; cursor: pointer; overflow-wrap: anywhere; }
+.menu-rows button:hover, .menu-rows button.on { background: var(--steel); }
+.menu-rows em { font-style: normal; font-size: 11px; color: var(--vein); }
+.chip b { color: var(--amber); }
+.chip small { display: block; color: var(--ash); font-size: 11px; }

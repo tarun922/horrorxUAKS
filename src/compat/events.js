@@ -18,12 +18,14 @@ export async function* events(out) {
   const dec = new TextDecoder();
   let buf = "";
   let chunk = out.first;
+  let complete = false;
   for (;;) {
     buf += dec.decode(chunk, { stream: true });
     const lines = buf.split("\n");
     buf = lines.pop();
     for (const line of lines) {
       const data = line.startsWith("data:") ? line.slice(5).trim() : "";
+      if (data === "[DONE]") complete = true;
       if (!data || data === "[DONE]") continue;
       let j;
       try {
@@ -38,12 +40,14 @@ export async function* events(out) {
       if (c.delta?.content) yield { text: c.delta.content };
       if (c.delta?.annotations) yield { cite: sources(c.delta.annotations) };
       for (const t of c.delta?.tool_calls || []) yield { tool: { index: t.index ?? 0, id: t.id, name: t.function?.name, args: t.function?.arguments || "" } };
+      if (c.finish_reason) complete = true;
       finish = c.finish_reason || finish;
     }
     const next = await out.reader.read();
     if (next.done) break;
     chunk = next.value;
   }
+  if (!complete) throw new Error("The provider stream ended before the answer was finished.");
   yield { end: { finish, usage } };
 }
 

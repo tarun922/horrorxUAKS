@@ -2,6 +2,8 @@ import { api } from "./api.js";
 import { $, h, say } from "./dom.js";
 import { card } from "./card.js";
 import { drawMulti, bindMulti } from "./multi.js";
+import { picker } from "./picker.js";
+import { catalog, groupOf } from "./catalog.js";
 import { exportFile, importFile } from "./tools.js";
 
 let cfg;
@@ -10,7 +12,8 @@ let saved = "";
 
 function draw() {
   $("enabled").checked = cfg.enabled;
-  $("judge").value = cfg.judge;
+  $("judge").replaceChildren(picker({ placeholder: "provider/model or route", value: cfg.judge, onPick: (v) => (cfg.judge = v) }));
+  $("saver").checked = !!cfg.saver;
   drawMulti(cfg);
   $("cards").replaceChildren(...cfg.categories.map((_, i) => card(cfg, i, draw)));
 }
@@ -30,7 +33,31 @@ const on = (id, type, fn) =>
 
 bindMulti(on, () => cfg);
 on("enabled", "change", (e) => (cfg.enabled = e.target.checked));
-on("judge", "change", (e) => (cfg.judge = e.target.value.trim()));
+function setModels(list) {
+  catalog.models = list;
+  const providers = new Set(list.filter((m) => m.includes("/")).map(groupOf)).size;
+  $("total").textContent = `${list.length} models and routes from ${providers} providers`;
+}
+on("refresh", "click", async () => {
+  say("Asking your providers for their models…");
+  const d = await api("/auto/refresh", "POST", {});
+  setModels(d.models);
+  draw();
+  say(d.failed.length ? `Updated. Could not reach: ${d.failed.join(", ")}` : "Model list updated.", d.failed.length ? "bad" : "good");
+});
+on("saver", "change", (e) => (cfg.saver = e.target.checked));
+on("free", "click", () => {
+  const free = catalog.models.filter((m) => m.endsWith(":free"));
+  if (!free.length) throw new Error("No :free models found. Refresh your provider's model list on the dashboard.");
+  // strongest-looking names first for hard work, small ones first for quick questions
+  const small = (m) => /mini|small|flash|nano|lite|8b/i.test(m);
+  const big = [...free].sort((a, b) => small(a) - small(b));
+  const fast = [...free].sort((a, b) => small(b) - small(a));
+  for (const c of cfg.categories) c.targets = (c.name === "quick" ? fast : big).slice(0, 6);
+  cfg.saver = true;
+  draw();
+  say("Filled. Check the order, then Save.");
+});
 on("add", "click", () => {
   cfg.categories.push({ name: `category-${cfg.categories.length + 1}`, keywords: [], targets: [], mode: "single" });
   draw();
@@ -72,7 +99,7 @@ try {
   cfg = d.auto;
   defaults = d.defaults;
   saved = JSON.stringify(cfg);
-  $("models").replaceChildren(...d.models.map((m) => h("option", { value: m })));
+  setModels(d.models);
   draw();
 } catch (err) {
   say(err.message, "bad");

@@ -15,6 +15,16 @@ const UI_FILES = {
   "/ui": ["index.html", "text/html; charset=utf-8"],
   "/ui/": ["index.html", "text/html; charset=utf-8"],
   "/ui/auto": ["auto.html", "text/html; charset=utf-8"],
+  "/ui/plugins": ["plugins.html", "text/html; charset=utf-8"],
+  "/ui/plugins/toast.js": ["plugins/toast.js", "text/javascript; charset=utf-8"],
+  "/ui/plugins/mcp.js": ["plugins/mcp.js", "text/javascript; charset=utf-8"],
+  "/ui/plugins/skills.js": ["plugins/skills.js", "text/javascript; charset=utf-8"],
+  "/ui/plugins.css": ["plugins.css", "text/css; charset=utf-8"],
+  "/ui/plugins/main.js": ["plugins/main.js", "text/javascript; charset=utf-8"],
+  "/ui/picker.css": ["picker.css", "text/css; charset=utf-8"],
+  "/ui/auto/catalog.js": ["auto/catalog.js", "text/javascript; charset=utf-8"],
+  "/ui/auto/picker.js": ["auto/picker.js", "text/javascript; charset=utf-8"],
+  "/ui/auto/chips.js": ["auto/chips.js", "text/javascript; charset=utf-8"],
   "/ui/auto/multi.js": ["auto/multi.js", "text/javascript; charset=utf-8"],
   "/ui/auto/main.js": ["auto/main.js", "text/javascript; charset=utf-8"],
   "/ui/auto/api.js": ["auto/api.js", "text/javascript; charset=utf-8"],
@@ -51,6 +61,7 @@ function corsHeaders(app, req) {
 function listModels(app) {
   const created = Math.floor(Date.now() / 1000);
   const data = [];
+  data.push({ id: "uaks/agent", object: "model", created, owned_by: "uaks" });
   data.push({ id: "uaks/multi", object: "model", created, owned_by: "uaks" });
   data.push({ id: "uaks/auto", object: "model", created, owned_by: "uaks" });
   for (const a of app.aliases.values()) if (a.enabled !== false) data.push({ id: a.id, object: "model", created, owned_by: "uaks" });
@@ -100,7 +111,7 @@ async function handleProxy(app, req, res, pathname, cors) {
   }
   let r;
   try {
-    r = await dispatch(app, { path: pathname.slice(3), body, signal: ac.signal, stream });
+    r = await dispatch(app, { path: pathname.slice(3), body, signal: ac.signal, stream, allowed: client.models });
   } catch (e) {
     stopKeepAlive();
     if (e.status !== 499) {

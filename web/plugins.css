@@ -1,0 +1,24 @@
+.plugins { max-width: 1040px; margin: 0 auto; padding: 24px 16px 64px; }
+.sub, .plugins small { color: var(--ash); }
+.columns { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); gap: 16px; align-items: start; }
+.box { background: var(--slab); border: 1px solid var(--steel); border-radius: 14px; padding: 20px; display: grid; gap: 12px; min-width: 0; }
+.box h2, .box p { margin: 0; }
+.plugins label { display: grid; gap: 4px; }
+.plugins input, .plugins textarea { width: 100%; box-sizing: border-box; }
+.list { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; max-height: 420px; overflow-y: auto; }
+.item { display: flex; gap: 10px; align-items: center; background: var(--slab2); border-radius: 8px; padding: 8px 12px; }
+.item div { flex: 1; min-width: 0; }
+.item small { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dot { width: 9px; height: 9px; border-radius: 50%; background: var(--blood); }
+.dot.ok { background: var(--vein); }
+.presets { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 8px; }
+.preset { background: var(--slab2); border: 1px solid var(--steel); border-radius: 10px; color: var(--bone); padding: 10px; text-align: left; cursor: pointer; display: grid; gap: 4px; }
+.preset:hover { border-color: var(--amber); }
+.busy::after { content: ""; display: inline-block; width: 12px; height: 12px; margin-left: 8px; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: spin 0.7s linear infinite; }
+@keyframes spin { to { transform: rotate(1turn); } }
+.plugins progress { width: 100%; accent-color: var(--amber); }
+#toasts { position: fixed; right: 16px; bottom: 16px; display: grid; gap: 8px; z-index: 30; max-width: min(360px, calc(100vw - 32px)); }
+.toast { background: var(--slab2); color: var(--bone); border-left: 4px solid var(--amber); border-radius: 8px; padding: 12px 14px; animation: rise 0.25s ease-out; }
+.toast.good { border-color: var(--vein); }
+.toast.bad { border-color: var(--oxblood); }
+@keyframes rise { from { opacity: 0; transform: translateY(8px); } }

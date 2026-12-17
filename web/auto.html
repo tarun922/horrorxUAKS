@@ -6,6 +6,7 @@
 <title>uaks/auto | horrorxUAKS</title>
 <link rel="stylesheet" href="/ui/app.css">
 <link rel="stylesheet" href="/ui/auto.css">
+<link rel="stylesheet" href="/ui/picker.css">
 </head>
 <body>
 <main class="auto">
@@ -13,9 +14,13 @@
 <h1>uaks/auto</h1>
 <p class="sub">Each message goes to one category. That category decides which models do the work.</p>
 <p id="msg" role="status"></p>
+<button class="btn small" id="refresh" type="button">↻ Refresh models</button>
+<p id="total" class="sub"></p>
 <section class="panel">
 <label class="row"><input id="enabled" type="checkbox"> Route is on</label>
-<label>Judge model (writes the final answer in council mode)<input id="judge" list="models" placeholder="provider/model or route"></label>
+<label class="row"><input id="saver" type="checkbox"> Free-model saver: fewer requests per message</label>
+<button class="btn" id="free" type="button">Fill categories with my :free models</button>
+<div class="field">Judge model (writes the final answer in council mode)<div id="judge"></div></div>
 </section>
 <section class="panel">
 <label>Test a message<input id="sample" placeholder="fix this bug in my function"></label>
@@ -25,8 +30,9 @@
 <section class="panel">
 <h2>uaks/multi</h2>
 <p class="sub">Up to three models work on the same task; the lead writes the answer.</p>
-<label>Models (comma separated)<input id="multi-models" placeholder="provider/model, provider/model"></label>
-<label>Lead model<input id="multi-lead" list="models" placeholder="first model above if empty"></label>
+<div class="field">Models<div id="multi-chips"></div><div id="multi-add"></div></div>
+<div class="field">Lead model<div id="multi-lead"></div></div>
+<label class="row"><input id="multi-review" type="checkbox"> Second model reviews the answer (extra calls, no live streaming)</label>
 <label>Seconds to wait for slower models<input id="multi-wait" type="number" min="5" max="300"></label>
 </section>
 <h2>uaks/auto categories</h2>
@@ -38,7 +44,6 @@
 <button class="btn ghost" id="reset" type="button">Defaults</button>
 <button class="btn primary" id="save" type="button">Save changes</button>
 </div>
-<datalist id="models"></datalist>
 </main>
 <script type="module" src="/ui/auto/main.js"></script>
 </body>
