@@ -1,0 +1,14 @@
+// run.kurma: what the Run button does for this project.
+// One command: write it on its own (or in one #cmd block) and Run starts it directly.
+// Several: one #cmd block each, Run then shows the list.
+// Several steps in one entry: ({first command},{second command}), run in order.
+// In your commands $KURMA_FILE (the open file), $KURMA_DIR and $KURMA_ROOT are available
+// (%KURMA_FILE% on Windows).
+
+#cmd.1:Start {
+    pnpm start
+}
+
+#cmd.2:Test {
+    pnpm test
+}
