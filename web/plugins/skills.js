@@ -2,16 +2,16 @@ import { api } from "../auto/api.js";
 import { $, h } from "../auto/dom.js";
 import { busy, toast } from "./toast.js";
 
-let all = [];
+let asked = 0;
 
-export function drawSkills(skills, reload) {
-  all = skills;
-  const q = $("search").value.toLowerCase();
-  const found = all.filter((s) => `${s.name} ${s.description}`.toLowerCase().includes(q));
-  $("count").textContent = `${all.length} installed${found.length > 50 ? ` · showing 50 of ${found.length}` : ""}`;
-  $("skills").replaceChildren(...found.slice(0, 50).map((s) => h("div", { className: "item" },
+export async function drawSkills(total, reload) {
+  const turn = ++asked;
+  const d = await api("/plugins/search", "POST", { q: $("search").value });
+  if (turn !== asked) return; // a newer search is on its way
+  $("count").textContent = `${total} installed` + (d.total > d.skills.length ? ` · showing ${d.skills.length} of ${d.total}` : "");
+  $("skills").replaceChildren(...(d.skills.length ? d.skills.map((s) => h("div", { className: "item" },
     h("div", {}, h("b", { textContent: s.name }), h("small", { textContent: s.description })),
-    h("button", { type: "button", className: "btn small ghost", textContent: "✕", ariaLabel: `Remove ${s.name}`, onclick: (e) => confirm(`Remove ${s.name}?`) && busy(e.target, async () => { await api(`/plugins/skills/${s.name}`, "DELETE"); await reload(); }) }))));
+    h("button", { type: "button", className: "btn small ghost", textContent: "✕", ariaLabel: `Remove ${s.name}`, onclick: (e) => confirm(`Remove ${s.name}?`) && busy(e.target, async () => { await api(`/plugins/skills/${s.name}`, "DELETE"); await reload(); }) }))) : [h("p", { className: "sub", textContent: total ? "No match." : "No skills yet. Press Install." })]));
 }
 
 function show(job) {
@@ -38,8 +38,12 @@ export async function follow(job, reload) {
   await reload();
 }
 
-export function bindSkills(reload) {
-  $("search").oninput = () => drawSkills(all, reload);
+export function bindSkills(reload, total) {
+  let timer;
+  $("search").oninput = () => {
+    clearTimeout(timer);
+    timer = setTimeout(() => drawSkills(total(), reload).catch((e) => toast(e.message, "bad")), 200);
+  };
   $("install").onclick = async () => {
     try {
       show({ state: "running", step: "Starting", total: 0 });

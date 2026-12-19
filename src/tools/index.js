@@ -3,18 +3,28 @@ import { webSearch, fetchPage } from "./web.js";
 import { searchSkills, readSkill } from "./skills.js";
 import { calculate } from "./calc.js";
 import { mcpTools } from "./mcp.js";
+import { DEFAULT_TOOLS } from "./config.js";
 
-const tool = (name, description, props, run) => ({ name, description, parameters: { type: "object", properties: Object.fromEntries(props.map((p) => [p, { type: "string" }])), required: props }, run });
+const tool = (name, description, props, run, group = "built-in") => ({ name, group, description, parameters: { type: "object", properties: Object.fromEntries(props.map((p) => [p, { type: "string" }])), required: props }, run });
 
+const builtin = (skills) => [
+  tool("web_search", "Search the web with DuckDuckGo. Use for anything recent or unknown.", ["query"], webSearch),
+  tool("fetch_page", "Read the text of a public web page.", ["url"], fetchPage),
+  tool("calculate", "Evaluate arithmetic with + - * / % ** and parentheses.", ["expression"], ({ expression }) => calculate(expression)),
+  tool("current_time", "Current date and time (UTC).", [], () => new Date().toISOString()),
+];
+
+export const BUILTIN_NAMES = ["web_search", "fetch_page", "calculate", "current_time"];
+
+/** only what the Tools settings leave switched on */
 export async function allTools(app) {
+  const cfg = app.settings.tools || DEFAULT_TOOLS;
+  if (!cfg.enabled) return [];
   const skills = path.join(app.config.dataDir, "skills");
-  return [
-    tool("web_search", "Search the web with DuckDuckGo.", ["query"], webSearch),
-    tool("fetch_page", "Read the text of a public web page.", ["url"], fetchPage),
-    tool("calculate", "Evaluate arithmetic with + - * / % ** and parentheses.", ["expression"], ({ expression }) => calculate(expression)),
-    tool("current_time", "Current date and time (UTC).", [], () => new Date().toISOString()),
-    tool("search_skills", "Find instruction guides (skills) for a kind of task.", ["query"], ({ query }) => searchSkills(skills, query)),
-    tool("read_skill", "Read one skill by name.", ["name"], ({ name }) => readSkill(skills, name)),
-    ...(await mcpTools(app.config.dataDir)),
-  ];
+  const list = builtin().filter((t) => cfg.builtin?.[t.name] !== false);
+  if (cfg.skills !== false) list.push(
+    tool("search_skills", "Find instruction guides (skills) for a kind of task.", ["query"], ({ query }) => searchSkills(skills, query), "skills"),
+    tool("read_skill", "Read one skill by name.", ["name"], ({ name }) => readSkill(skills, name), "skills"));
+  for (const t of await mcpTools(app.config.dataDir)) if (cfg.mcp?.[t.server] !== false) list.push({ ...t, group: t.server });
+  return list;
 }

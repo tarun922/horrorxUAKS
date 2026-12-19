@@ -4,6 +4,7 @@ import { VERSION } from "../app.js";
 import { isAnthropicNative, messagesUrl, toMessages, fromMessage } from "../upstream/anthropic.js";
 import { chatReader } from "../upstream/anthropic-stream.js";
 import { MULTI_MODEL, multiDispatch } from "../multi/index.js";
+import { INLINE_MODEL, inlineDispatch } from "../inline/index.js";
 import { AGENT_MODEL, agentDispatch } from "../agent/index.js";
 import { narrow } from "./access.js";
 import { idleReader } from "./idle.js";
@@ -207,8 +208,12 @@ async function tryOnce(app, provider, key, target, path, body, ctx, fixed, depth
 /** Runs one request through the chain: rotate keys, then fall through to the next target. */
 export async function dispatch(app, input) {
   const args = narrow(input);
+  if (args.body.model === INLINE_MODEL) return inlineDispatch(app, args, dispatchChain);
   if (args.body.model === AGENT_MODEL) return agentDispatch(app, args, (a, x) => autoDispatch(a, x, dispatchChain));
   if (args.body.model === MULTI_MODEL) return multiDispatch(app, args, dispatchChain);
+  // chat apps that send no tools get UAKS's tools on uaks/auto too (switch off under Plugins)
+  if (isAuto(args.body.model) && app.settings.tools?.inject !== false && app.settings.tools?.enabled !== false && !args.body.tools?.length && args.path.endsWith("/chat/completions"))
+    return agentDispatch(app, args, (a, x) => autoDispatch(a, x, dispatchChain));
   return isAuto(args.body.model) ? autoDispatch(app, args, dispatchChain) : dispatchChain(app, args);
 }
 

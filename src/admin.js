@@ -40,7 +40,7 @@ export async function handleAdmin(app, req, res, url) {
 
   if (p === "/plugins" || p.startsWith("/plugins/")) {
     // adding a server means running a command, so never through the public tunnel
-    if (m !== "GET" && isTunneled(req)) throw new HttpError(403, "Plugins can only be changed on the computer that runs UAKS.");
+    if (m !== "GET" && p !== "/plugins/search" && isTunneled(req)) throw new HttpError(403, "Plugins can only be changed on the computer that runs UAKS.");
     return ok(await managePlugins(app, m, p, m === "POST" ? await readObject(req) : {}));
   }
   if (m === "GET" && p === "/auto") {

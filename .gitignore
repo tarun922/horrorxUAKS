@@ -1,5 +1,7 @@
 *-firebase-adminsdk-*.json
 *.env
+.kurma
+helo.md
 *.log
 .DS_Store
 .env

@@ -19,12 +19,15 @@ const UI_FILES = {
   "/ui/plugins/toast.js": ["plugins/toast.js", "text/javascript; charset=utf-8"],
   "/ui/plugins/mcp.js": ["plugins/mcp.js", "text/javascript; charset=utf-8"],
   "/ui/plugins/skills.js": ["plugins/skills.js", "text/javascript; charset=utf-8"],
+  "/ui/shell.css": ["shell.css", "text/css; charset=utf-8"],
   "/ui/plugins.css": ["plugins.css", "text/css; charset=utf-8"],
+  "/ui/plugins/tools.js": ["plugins/tools.js", "text/javascript; charset=utf-8"],
   "/ui/plugins/main.js": ["plugins/main.js", "text/javascript; charset=utf-8"],
   "/ui/picker.css": ["picker.css", "text/css; charset=utf-8"],
   "/ui/auto/catalog.js": ["auto/catalog.js", "text/javascript; charset=utf-8"],
   "/ui/auto/picker.js": ["auto/picker.js", "text/javascript; charset=utf-8"],
   "/ui/auto/chips.js": ["auto/chips.js", "text/javascript; charset=utf-8"],
+  "/ui/auto/inline.js": ["auto/inline.js", "text/javascript; charset=utf-8"],
   "/ui/auto/multi.js": ["auto/multi.js", "text/javascript; charset=utf-8"],
   "/ui/auto/main.js": ["auto/main.js", "text/javascript; charset=utf-8"],
   "/ui/auto/api.js": ["auto/api.js", "text/javascript; charset=utf-8"],
@@ -61,6 +64,7 @@ function corsHeaders(app, req) {
 function listModels(app) {
   const created = Math.floor(Date.now() / 1000);
   const data = [];
+  data.push({ id: "uaks/inline", object: "model", created, owned_by: "uaks" });
   data.push({ id: "uaks/agent", object: "model", created, owned_by: "uaks" });
   data.push({ id: "uaks/multi", object: "model", created, owned_by: "uaks" });
   data.push({ id: "uaks/auto", object: "model", created, owned_by: "uaks" });

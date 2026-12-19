@@ -5,12 +5,13 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>uaks/auto | horrorxUAKS</title>
 <link rel="stylesheet" href="/ui/app.css">
+<link rel="stylesheet" href="/ui/shell.css">
 <link rel="stylesheet" href="/ui/auto.css">
 <link rel="stylesheet" href="/ui/picker.css">
 </head>
 <body>
+<nav class="top"><a class="brand" href="/ui/">horrorxUAKS</a><a href="/ui/">Dashboard</a><a href="/ui/auto" class="on">Auto</a><a href="/ui/plugins">Plugins</a></nav>
 <main class="auto">
-<a href="/ui/">← Dashboard</a>
 <h1>uaks/auto</h1>
 <p class="sub">Each message goes to one category. That category decides which models do the work.</p>
 <p id="msg" role="status"></p>
@@ -34,6 +35,18 @@
 <div class="field">Lead model<div id="multi-lead"></div></div>
 <label class="row"><input id="multi-review" type="checkbox"> Second model reviews the answer (extra calls, no live streaming)</label>
 <label>Seconds to wait for slower models<input id="multi-wait" type="number" min="5" max="300"></label>
+</section>
+<section class="panel">
+<h2>uaks/inline</h2>
+<p class="sub">Autocomplete while you type. Fast models race and the first good answer wins. <b>Add small, fast models</b> (flash, mini, small, codestral): big ones are too slow for typing.</p>
+<div class="field">Fast models (up to 4)<div id="inline-chips"></div><div id="inline-add"></div></div>
+<button class="btn small" id="inline-suggest" type="button">Suggest fast models from my list</button>
+<div class="grid3">
+<label>Race how many<select id="inline-race"><option>1</option><option>2</option><option>3</option></select></label>
+<label>Max tokens<input id="inline-tokens" type="number" min="16" max="256"></label>
+<label>Give up after (ms)<input id="inline-timeout" type="number" min="800" max="10000" step="100"></label>
+</div>
+<label class="row"><input id="inline-cache" type="checkbox"> Remember recent suggestions (instant repeats)</label>
 </section>
 <h2>uaks/auto categories</h2>
 <div id="cards"></div>

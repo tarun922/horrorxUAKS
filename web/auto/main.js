@@ -1,6 +1,7 @@
 import { api } from "./api.js";
 import { $, h, say } from "./dom.js";
 import { card } from "./card.js";
+import { drawInline, bindInline } from "./inline.js";
 import { drawMulti, bindMulti } from "./multi.js";
 import { picker } from "./picker.js";
 import { catalog, groupOf } from "./catalog.js";
@@ -15,6 +16,7 @@ function draw() {
   $("judge").replaceChildren(picker({ placeholder: "provider/model or route", value: cfg.judge, onPick: (v) => (cfg.judge = v) }));
   $("saver").checked = !!cfg.saver;
   drawMulti(cfg);
+  drawInline(cfg);
   $("cards").replaceChildren(...cfg.categories.map((_, i) => card(cfg, i, draw)));
 }
 
@@ -32,6 +34,7 @@ const on = (id, type, fn) =>
   });
 
 bindMulti(on, () => cfg);
+bindInline(on, () => cfg, draw);
 on("enabled", "change", (e) => (cfg.enabled = e.target.checked));
 function setModels(list) {
   catalog.models = list;

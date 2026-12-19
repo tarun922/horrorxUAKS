@@ -26,3 +26,7 @@ Create `mcp.json` in the UAKS data folder, then restart:
 Only stdio servers are supported.
 
 **Warning:** anyone holding a client key that may use `uaks/agent` can make your MCP tools run. Do not share such keys, especially with the tunnel on.
+
+## Switching tools on and off
+
+Under `/ui/plugins` every built-in tool, the skills and each MCP server has its own switch, and a master switch turns all tools off. With **Tools on uaks/auto too** on, chat apps that send no tools of their own get these tools through `uaks/auto` as well. With many MCP tools, the model finds them with a `tool_search` tool instead of receiving all of them at once.

@@ -3,6 +3,8 @@ import fs from "node:fs";
 import path from "node:path";
 import { HttpError } from "../util.js";
 import { mcpTools, reloadMcp, readServers } from "./mcp.js";
+import { DEFAULT_TOOLS } from "./config.js";
+import { BUILTIN_NAMES } from "./index.js";
 import { listSkills } from "./skills.js";
 import { startInstall, jobOf } from "./jobs.js";
 
@@ -15,13 +17,19 @@ function writeServers(dir, servers) {
 
 export async function managePlugins(app, method, p, body) {
   const dir = app.config.dataDir;
+  if (method === "GET" && p === "/plugins/tools") return { tools: app.settings.tools || DEFAULT_TOOLS, builtin: BUILTIN_NAMES };
   if (method === "GET" && p === "/plugins/job") return { job: jobOf(dir) };
   if (method === "GET") {
     const tools = (await mcpTools(dir)).map((t) => t.name);
     // env values may hold secrets, so only names, commands and arguments are returned
     const servers = Object.entries(readServers(dir)).map(([name, s]) => ({ name, command: [s.command, ...(s.args || [])].join(" "), tools: tools.filter((t) => t.startsWith(name + "__")) }));
     const skills = listSkills(path.join(dir, "skills"));
-    return { servers, skills, job: jobOf(dir) };
+    return { servers, skillCount: skills.length, job: jobOf(dir) };
+  }
+  if (p === "/plugins/search" && method === "POST") {
+    const q = String(body.q || "").toLowerCase();
+    const found = listSkills(path.join(dir, "skills")).filter((s) => `${s.name} ${s.description}`.toLowerCase().includes(q));
+    return { total: found.length, skills: found.slice(0, 30) };
   }
   if (p === "/plugins/mcp" && method === "POST") {
     const add = Object.entries(body.mcpServers || {});

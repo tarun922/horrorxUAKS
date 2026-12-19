@@ -34,3 +34,26 @@ test("uaks/agent runs a tool and returns the answer", async () => {
     await up.close();
   }
 });
+
+test("uaks/auto runs tools for apps that send none, unless switched off", async () => {
+  const gw = await startGateway();
+  let toolsSeen = 0;
+  const up = await mockUpstream((req, res, body) => {
+    if (body.tools?.length) toolsSeen++;
+    if (body.messages.some((m) => m.role === "tool")) return json(res, 200, chatOk("it is 14"));
+    if (!body.tools) return json(res, 200, chatOk("plain"));
+    json(res, 200, { choices: [{ message: { role: "assistant", content: null, tool_calls: [{ id: "c1", type: "function", function: { name: "calculate", arguments: '{"expression":"2*7"}' } }] }, finish_reason: "tool_calls" }] });
+  });
+  await gw.app.addProvider({ id: "p1", name: "P1", baseUrl: up.url });
+  await gw.app.addKeys("p1", ["sk-upstream-aaaaaaaa"]);
+  await gw.app.updateSettings({ auto: { categories: [{ name: "general", keywords: [], targets: ["p1/m"] }] } });
+  const ask = async () => (await (await gw.call("/v1/chat/completions", { model: "uaks/auto", messages: [{ role: "user", content: "2*7?" }] })).json()).choices[0].message.content;
+  try {
+    assert.equal(await ask(), "it is 14");
+    await gw.app.updateSettings({ tools: { inject: false } });
+    assert.equal(await ask(), "plain");
+  } finally {
+    await gw.close();
+    await up.close();
+  }
+});

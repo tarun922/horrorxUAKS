@@ -1,7 +1,7 @@
 .plugins { max-width: 1040px; margin: 0 auto; padding: 24px 16px 64px; }
 .sub, .plugins small { color: var(--ash); }
 .columns { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); gap: 16px; align-items: start; }
-.box { background: var(--slab); border: 1px solid var(--steel); border-radius: 14px; padding: 20px; display: grid; gap: 12px; min-width: 0; }
+.box { background: var(--slab); border: 1px solid var(--steel); border-radius: 12px; padding: 20px; display: grid; gap: 12px; min-width: 0; }
 .box h2, .box p { margin: 0; }
 .plugins label { display: grid; gap: 4px; }
 .plugins input, .plugins textarea { width: 100%; box-sizing: border-box; }
@@ -18,7 +18,21 @@
 @keyframes spin { to { transform: rotate(1turn); } }
 .plugins progress { width: 100%; accent-color: var(--amber); }
 #toasts { position: fixed; right: 16px; bottom: 16px; display: grid; gap: 8px; z-index: 30; max-width: min(360px, calc(100vw - 32px)); }
-.toast { background: var(--slab2); color: var(--bone); border-left: 4px solid var(--amber); border-radius: 8px; padding: 12px 14px; animation: rise 0.25s ease-out; }
+.toast { background: var(--slab2); color: var(--bone); border-left: 4px solid var(--amber); border-radius: 8px; padding: 12px 14px; animation: rise 0.15s ease-out; }
 .toast.good { border-color: var(--vein); }
 .toast.bad { border-color: var(--oxblood); }
 @keyframes rise { from { opacity: 0; transform: translateY(8px); } }
+.box.wide { margin-bottom: 16px; }
+.switch-row { display: flex; gap: 12px; justify-content: space-between; align-items: center; background: var(--slab2); border-radius: 10px; padding: 10px 14px; cursor: pointer; }
+.switch-row small { display: block; }
+.switch { position: relative; flex: none; width: 40px; height: 22px; }
+.switch input { position: absolute; inset: 0; opacity: 0; margin: 0; cursor: pointer; z-index: 1; }
+.switch i { position: absolute; inset: 0; border-radius: 99px; background: var(--steel); transition: background 0.15s; }
+.switch i::after { content: ""; position: absolute; top: 3px; left: 3px; width: 16px; height: 16px; border-radius: 50%; background: var(--bone); transition: transform 0.15s; }
+.switch input:checked + i { background: var(--amber); }
+.switch input:checked + i::after { transform: translateX(18px); background: var(--amber-ink); }
+.switch input:focus-visible + i { outline: 2px solid var(--bone); outline-offset: 2px; }
+.switch input:disabled + i { opacity: 0.5; }
+.plugins .switch-row { display: flex; }
+#toolrows { max-height: none; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); }
+.plugins { padding-top: 32px; }

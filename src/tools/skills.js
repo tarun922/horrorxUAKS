@@ -2,7 +2,23 @@
 import fs from "node:fs";
 import path from "node:path";
 
+const cache = new Map(); // dir -> { stamp, list }
+
 export function listSkills(dir) {
+  let stamp = 0;
+  try {
+    stamp = fs.statSync(dir).mtimeMs; // changes whenever a skill folder is added or removed
+  } catch {
+    return [];
+  }
+  const hit = cache.get(dir);
+  if (hit?.stamp === stamp) return hit.list;
+  const list = readAll(dir);
+  cache.set(dir, { stamp, list });
+  return list;
+}
+
+function readAll(dir) {
   let names = [];
   try {
     names = fs.readdirSync(dir);

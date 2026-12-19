@@ -12,3 +12,7 @@
 #cmd.2:Test {
     pnpm test
 }
+#cmd.3:mine{
+    ls
+}
+

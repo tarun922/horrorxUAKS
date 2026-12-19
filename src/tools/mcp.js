@@ -78,6 +78,7 @@ async function connect(dataDir) {
       s.notify("notifications/initialized");
       for (const t of (await s.request("tools/list", {})).tools || [])
         tools.push({
+          server: name,
           name: `${name}__${t.name}`.replace(/[^\w-]/g, "_").slice(0, 64),
           description: t.description || t.name,
           parameters: t.inputSchema,
