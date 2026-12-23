@@ -1,0 +1,10 @@
+services:
+  uaks:
+    build: .
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8787:8787" # only this computer; remove "127.0.0.1:" to share on your network
+    volumes:
+      - uaks-data:/data
+volumes:
+  uaks-data:

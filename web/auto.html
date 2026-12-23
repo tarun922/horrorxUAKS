@@ -10,7 +10,7 @@
 <link rel="stylesheet" href="/ui/picker.css">
 </head>
 <body>
-<nav class="top"><a class="brand" href="/ui/">horrorxUAKS</a><a href="/ui/">Dashboard</a><a href="/ui/auto" class="on">Auto</a><a href="/ui/plugins">Plugins</a></nav>
+<nav class="top"><a class="brand" href="/ui/">horrorxUAKS</a><a href="/ui/">Dashboard</a><a href="/ui/auto" class="on">Auto</a><a href="/ui/plugins">Plugins</a><a href="/ui/safety">Safety</a></nav>
 <main class="auto">
 <h1>uaks/auto</h1>
 <p class="sub">Each message goes to one category. That category decides which models do the work.</p>
@@ -20,6 +20,9 @@
 <section class="panel">
 <label class="row"><input id="enabled" type="checkbox"> Route is on</label>
 <label class="row"><input id="saver" type="checkbox"> Free-model saver: fewer requests per message</label>
+<label class="row"><input id="smart" type="checkbox"> Smart routing: try the fastest, most reliable models first</label>
+<button class="btn" id="tune" type="button">Test my models and fill everything</button>
+<div id="tune-results" class="row"></div>
 <button class="btn" id="free" type="button">Fill categories with my :free models</button>
 <div class="field">Judge model (writes the final answer in council mode)<div id="judge"></div></div>
 </section>
@@ -41,6 +44,8 @@
 <p class="sub">Autocomplete while you type. Fast models race and the first good answer wins. <b>Add small, fast models</b> (flash, mini, small, codestral): big ones are too slow for typing.</p>
 <div class="field">Fast models (up to 4)<div id="inline-chips"></div><div id="inline-add"></div></div>
 <button class="btn small" id="inline-suggest" type="button">Suggest fast models from my list</button>
+<div class="field">Raw completion models for Zed (<code>uaks/raw</code>)<div id="raw-chips"></div><div id="raw-add"></div></div>
+<div class="field">Embedding models (<code>uaks/embed</code>, for code indexing)<div id="embed-chips"></div><div id="embed-add"></div></div>
 <div class="grid3">
 <label>Race how many<select id="inline-race"><option>1</option><option>2</option><option>3</option></select></label>
 <label>Max tokens<input id="inline-tokens" type="number" min="16" max="256"></label>

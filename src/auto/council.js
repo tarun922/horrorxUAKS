@@ -1,5 +1,6 @@
 /** Fugu-style orchestration: several models draft in parallel, one judge model writes the final answer */
 import { lastUserText } from "./classify.js";
+import { sumInto } from "../core/usage.js";
 
 export async function council(app, args, targets, judge, run) {
   const drafts = await Promise.allSettled(
@@ -32,8 +33,8 @@ export async function council(app, args, targets, judge, run) {
     // the judge failed: a finished draft is better than an error
     const spare = drafts.find((d) => d.status === "fulfilled");
     if (!spare || args.signal?.aborted) throw e;
-    return { ...spare.value, out: { ...spare.value.out, wantsStream: !!args.stream }, attempts };
+    return { ...sumInto({ ...spare.value, out: { ...spare.value.out, wantsStream: !!args.stream } }, drafts.filter((d) => d !== spare && d.status === "fulfilled").map((d) => d.value)), attempts };
   }
   final.attempts = [...attempts, ...final.attempts];
-  return final;
+  return sumInto(final, drafts.filter((d) => d.status === "fulfilled").map((d) => d.value));
 }

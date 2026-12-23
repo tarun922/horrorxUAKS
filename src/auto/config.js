@@ -3,6 +3,7 @@ import { cleanInline, DEFAULT_INLINE } from "../inline/config.js";
 import { cleanMulti } from "../multi/config.js";
 
 export const DEFAULT_AUTO = {
+  smart: false,
   inline: DEFAULT_INLINE,
   saver: false,
   multi: { models: [], lead: "", waitSeconds: 45 },
@@ -26,5 +27,5 @@ export function cleanAuto(input = {}) {
     mode: c?.mode === "council" ? "council" : "single",
     ...(Number(c?.maxChars) > 0 ? { maxChars: Number(c.maxChars) } : {}),
   }));
-  return { enabled: input.enabled !== false, judge: String(input.judge || "").trim(), categories, multi: cleanMulti(input.multi), inline: cleanInline(input.inline), saver: input.saver === true };
+  return { enabled: input.enabled !== false, judge: String(input.judge || "").trim(), categories, multi: cleanMulti(input.multi), inline: cleanInline(input.inline), saver: input.saver === true, smart: input.smart === true };
 }

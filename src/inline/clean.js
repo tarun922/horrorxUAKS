@@ -7,7 +7,8 @@ const overlap = (a, b) => {
 
 export function cleanInsert(text, prefix = "", suffix = "") {
   let t = String(text || "").replace(/^\s*```[\w+-]*\n?/, "").replace(/\n?```\s*$/, "").replace(/<\/?CURSOR>/g, "");
-  t = t.slice(overlap(prefix, t)); // the model repeated what is already before the cursor
+  const before = overlap(prefix, t);
+  if (before >= 3) t = t.slice(before); // the model repeated what is already before the cursor (1-2 letters are more likely real text)
   const tail = overlap(t, suffix.replace(/^\s+/, ""));
   if (tail && t.length > tail) t = t.slice(0, -tail); // ... or what comes after it
   return t;

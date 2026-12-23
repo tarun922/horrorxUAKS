@@ -1,0 +1,28 @@
+{
+  "name": "uaks-inline",
+  "displayName": "UAKS Inline Suggestions",
+  "description": "Ghost-text code suggestions from your horrorxUAKS gateway (uaks/inline).",
+  "version": "0.1.1",
+  "publisher": "horrorx",
+  "license": "MIT",
+  "engines": { "vscode": "^1.90.0" },
+  "categories": ["Programming Languages", "Machine Learning"],
+  "activationEvents": ["onStartupFinished"],
+  "main": "./extension.js",
+  "contributes": {
+    "commands": [
+      { "command": "uaks.setKey", "title": "UAKS: Set API key" },
+      { "command": "uaks.toggle", "title": "UAKS: Turn inline suggestions on or off" }
+    ],
+    "configuration": {
+      "title": "UAKS Inline",
+      "properties": {
+        "uaks.enabled": { "type": "boolean", "default": true, "description": "Show UAKS inline suggestions." },
+        "uaks.baseUrl": { "type": "string", "default": "http://127.0.0.1:8787", "description": "Address of your UAKS gateway." },
+        "uaks.model": { "type": "string", "default": "uaks/inline", "description": "Model to ask for suggestions." },
+        "uaks.debounceMs": { "type": "number", "default": 150, "minimum": 0, "description": "Wait after typing stops before asking." },
+        "uaks.maxTokens": { "type": "number", "default": 64, "minimum": 8, "maximum": 256, "description": "Longest suggestion." }
+      }
+    }
+  }
+}

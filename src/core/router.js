@@ -4,13 +4,20 @@ import { VERSION } from "../app.js";
 import { isAnthropicNative, messagesUrl, toMessages, fromMessage } from "../upstream/anthropic.js";
 import { chatReader } from "../upstream/anthropic-stream.js";
 import { MULTI_MODEL, multiDispatch } from "../multi/index.js";
+import { check as checkBudget, add as addUsage } from "../safety/budget.js";
+import { record as recordHealth } from "../health/index.js";
+import { sanitize } from "./sanitize.js";
+import { RAW_MODEL, rawDispatch } from "../inline/raw.js";
 import { INLINE_MODEL, inlineDispatch } from "../inline/index.js";
+import { assertAutoOn } from "../auto/index.js";
 import { AGENT_MODEL, agentDispatch } from "../agent/index.js";
 import { narrow } from "./access.js";
 import { idleReader } from "./idle.js";
 import { repair } from "../free/repair.js";
-import { parseCalls } from "../free/tools.js";
-import { markDead, isDead } from "../free/dead.js";
+import { fixToolArgs } from "../free/repairjson.js";
+import { EMBED_MODEL, embedDispatch } from "../inline/embed.js";
+import { parseCalls, emulate } from "../free/tools.js";
+import { markDead, isDead, markNoTools, hasNoTools } from "../free/dead.js";
 import { isAuto, autoDispatch } from "../auto/index.js";
 
 const NOKEY = { id: "nokey", label: "no key", sealed: null };
@@ -147,7 +154,12 @@ async function tryOnce(app, provider, key, target, path, body, ctx, fixed, depth
       return { kind: "local", status: 0, message: e.message };
     }
   }
-  const payload = fixed || { ...body, model: target.model };
+  let payload = fixed || sanitize({ ...body, model: target.model });
+  // a model that already refused tools gets them described in text straight away, without a failed request first
+  if (!fixed && payload.tools?.length && hasNoTools(app, target)) {
+    emulated = payload.tools;
+    payload = emulate(payload);
+  }
   for (const p of provider.dropParams || []) delete payload[p];
   const native = path === "/chat/completions" && isAnthropicNative(provider.baseUrl);
   const web = payload.uaks_web;
@@ -169,6 +181,7 @@ async function tryOnce(app, provider, key, target, path, body, ctx, fixed, depth
       const text = await res.text().catch(() => "");
       const bad = failure(res.status, text, res.headers);
       const next = depth < 3 && repair(payload, res.status, bad.message);
+      if (next?.tools) markNoTools(app, target);
       return next ? await tryOnce(app, provider, key, target, path, body, ctx, next.payload, depth + 1, next.tools || emulated) : bad;
     }
     const ct = res.headers.get("content-type") || "";
@@ -186,6 +199,7 @@ async function tryOnce(app, provider, key, target, path, body, ctx, fixed, depth
     }
     let buf = Buffer.from(await res.arrayBuffer());
     if (native) buf = Buffer.from(JSON.stringify(fromMessage(JSON.parse(buf.toString("utf8")))));
+    if (!emulated && payload.tools?.length && /json/i.test(ct)) buf = fixToolArgs(buf);
     if (emulated) buf = Buffer.from(JSON.stringify(parseCalls(JSON.parse(buf.toString("utf8")), emulated)));
     if (/json/i.test(ct) && buf.length < 256 * 1024) {
       const j = safeJson(buf.toString("utf8"));
@@ -208,12 +222,28 @@ async function tryOnce(app, provider, key, target, path, body, ctx, fixed, depth
 /** Runs one request through the chain: rotate keys, then fall through to the next target. */
 export async function dispatch(app, input) {
   const args = narrow(input);
+  if (args.client) checkBudget(app, args.client);
+  try {
+    const r = await route(app, args);
+    recordHealth(app, r.attempts);
+    if (args.client) addUsage(app, args.client, r);
+    return r;
+  } catch (e) {
+    recordHealth(app, e.extra?.attempts);
+    throw e;
+  }
+}
+
+async function route(app, args) {
+  if (args.body.model === EMBED_MODEL) return embedDispatch(app, args, dispatchChain);
+  if (args.body.model === RAW_MODEL) return rawDispatch(app, args, dispatchChain);
   if (args.body.model === INLINE_MODEL) return inlineDispatch(app, args, dispatchChain);
-  if (args.body.model === AGENT_MODEL) return agentDispatch(app, args, (a, x) => autoDispatch(a, x, dispatchChain));
+  if (args.body.model === AGENT_MODEL) return agentDispatch(app, args, (a, x) => autoDispatch(a, { ...x, internal: true }, dispatchChain));
   if (args.body.model === MULTI_MODEL) return multiDispatch(app, args, dispatchChain);
+  if (isAuto(args.body.model)) assertAutoOn(app);
   // chat apps that send no tools get UAKS's tools on uaks/auto too (switch off under Plugins)
-  if (isAuto(args.body.model) && app.settings.tools?.inject !== false && app.settings.tools?.enabled !== false && !args.body.tools?.length && args.path.endsWith("/chat/completions"))
-    return agentDispatch(app, args, (a, x) => autoDispatch(a, x, dispatchChain));
+  if (isAuto(args.body.model) && app.settings.tools?.inject !== false && app.settings.tools?.enabled !== false && !args.body.tools?.length && args.path.endsWith("/chat/completions") && !args.body.response_format && !args.body.functions && !args.body.tool_choice && !(args.body.n > 1))
+    return agentDispatch(app, args, (a, x) => autoDispatch(a, { ...x, internal: true }, dispatchChain));
   return isAuto(args.body.model) ? autoDispatch(app, args, dispatchChain) : dispatchChain(app, args);
 }
 

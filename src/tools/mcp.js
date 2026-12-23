@@ -61,6 +61,7 @@ export function reloadMcp(dataDir) {
   for (const c of children.get(dataDir) || []) c.kill();
   children.delete(dataDir);
   running.delete(dataDir);
+  done.delete(dataDir);
 }
 
 async function connect(dataDir) {
@@ -91,7 +92,12 @@ async function connect(dataDir) {
   return tools;
 }
 
+const done = new Map(); // dataDir -> tools, once connecting has finished
+
+/** the tools if every server has finished starting, otherwise null */
+export const mcpIfReady = (dataDir) => done.get(dataDir) ?? null;
+
 export function mcpTools(dataDir) {
-  if (!running.has(dataDir)) running.set(dataDir, connect(dataDir));
+  if (!running.has(dataDir)) running.set(dataDir, connect(dataDir).then((t) => (done.set(dataDir, t), t)));
   return running.get(dataDir);
 }

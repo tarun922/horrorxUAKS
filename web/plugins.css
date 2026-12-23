@@ -36,3 +36,9 @@
 .plugins .switch-row { display: flex; }
 #toolrows { max-height: none; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); }
 .plugins { padding-top: 32px; }
+#budgets .item { flex-wrap: wrap; }
+#budgets .item > div { flex: 1 1 100%; }
+#budgets .item > label { flex: 1 1 120px; }
+#access .item { display: block; }
+#access summary { cursor: pointer; font-weight: 600; }
+#access .row { margin-top: 8px; }

@@ -3,6 +3,7 @@ import { $, h, say } from "./dom.js";
 import { card } from "./card.js";
 import { drawInline, bindInline } from "./inline.js";
 import { drawMulti, bindMulti } from "./multi.js";
+import { bindTune } from "./tune.js";
 import { picker } from "./picker.js";
 import { catalog, groupOf } from "./catalog.js";
 import { exportFile, importFile } from "./tools.js";
@@ -15,6 +16,7 @@ function draw() {
   $("enabled").checked = cfg.enabled;
   $("judge").replaceChildren(picker({ placeholder: "provider/model or route", value: cfg.judge, onPick: (v) => (cfg.judge = v) }));
   $("saver").checked = !!cfg.saver;
+  $("smart").checked = !!cfg.smart;
   drawMulti(cfg);
   drawInline(cfg);
   $("cards").replaceChildren(...cfg.categories.map((_, i) => card(cfg, i, draw)));
@@ -35,6 +37,7 @@ const on = (id, type, fn) =>
 
 bindMulti(on, () => cfg);
 bindInline(on, () => cfg, draw);
+bindTune(on, () => cfg, (next) => (Object.assign(cfg, next), draw()));
 on("enabled", "change", (e) => (cfg.enabled = e.target.checked));
 function setModels(list) {
   catalog.models = list;

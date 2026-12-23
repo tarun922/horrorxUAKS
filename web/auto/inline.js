@@ -11,6 +11,12 @@ export function drawInline(cfg) {
   const redraw = () => drawInline(cfg);
   $("inline-chips").replaceChildren(chips(i.models, redraw, "No fast models yet. Add some, or press Suggest."));
   $("inline-add").replaceChildren(picker({ placeholder: i.models.length < 4 ? "Add a fast model" : "4 models chosen", keep: false, onPick: (v) => (!i.models.includes(v) && i.models.length < 4 && i.models.push(v), redraw()) }));
+  const raw = i.rawModels ||= [];
+  $("raw-chips").replaceChildren(chips(raw, redraw, "None. Add local or base completion models if you use Zed edit predictions."));
+  $("raw-add").replaceChildren(picker({ placeholder: "Add a completion model", keep: false, onPick: (v) => (!raw.includes(v) && raw.length < 4 && raw.push(v), redraw()) }));
+  const emb = i.embedModels ||= [];
+  $("embed-chips").replaceChildren(chips(emb, redraw, "None. Add embedding models if your editor indexes code."));
+  $("embed-add").replaceChildren(picker({ placeholder: "Add an embedding model", keep: false, onPick: (v) => (!emb.includes(v) && emb.length < 4 && emb.push(v), redraw()) }));
   $("inline-race").value = String(i.race);
   $("inline-tokens").value = i.maxTokens;
   $("inline-timeout").value = i.timeoutMs;

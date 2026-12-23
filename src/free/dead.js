@@ -9,3 +9,13 @@ export function markDead(app, target, out) {
 }
 
 export const isDead = (app, t) => (until.get(app)?.get(`${t.provider}/${t.model}`) || 0) > Date.now();
+
+const noTools = new WeakMap();
+
+/** this model refused a request with tools: describe them in text from now on (for an hour) */
+export function markNoTools(app, target) {
+  if (!noTools.has(app)) noTools.set(app, new Map());
+  noTools.get(app).set(`${target.provider}/${target.model}`, Date.now() + 3600_000);
+}
+
+export const hasNoTools = (app, t) => (noTools.get(app)?.get(`${t.provider}/${t.model}`) || 0) > Date.now();

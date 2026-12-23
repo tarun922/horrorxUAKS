@@ -2,6 +2,7 @@ import { HttpError } from "../util.js";
 import { DEFAULT_MULTI } from "./config.js";
 import { askAdvisors } from "./advisors.js";
 import { withBrief } from "./brief.js";
+import { sumInto } from "../core/usage.js";
 import { review } from "./review.js";
 import { looksBroken } from "./check.js";
 
@@ -26,7 +27,7 @@ export async function multiDispatch(app, args, run) {
   const spent = drafts.flatMap((d) => d.result.attempts);
   const hasTools = !!args.body.tools?.length;
   const spare = !hasTools && drafts.find((d) => d.complete);
-  const useSpare = () => ({ ...spare.result, out: { ...spare.result.out, wantsStream: !!args.stream }, attempts: spent });
+  const useSpare = () => sumInto({ ...spare.result, out: { ...spare.result.out, wantsStream: !!args.stream }, attempts: spent }, drafts.filter((d) => d !== spare).map((d) => d.result));
   try {
     // a review needs the whole answer, so with review on the reply is not streamed live
     const checking = cfg.review && !saver && !hasTools;
@@ -38,8 +39,9 @@ export async function multiDispatch(app, args, run) {
     }
     // live streams are already on their way, so only finished answers can be checked
     if (spare && !final.out.stream && looksBroken(final)) return useSpare();
-    final.attempts = [...spent, ...final.attempts];
-    return final;
+    const withAdvisors = sumInto(final, drafts.map((d) => d.result));
+    withAdvisors.attempts = [...spent, ...final.attempts];
+    return withAdvisors;
   } catch (e) {
     if (!spare || args.signal?.aborted) throw e;
     return useSpare();

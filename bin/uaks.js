@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 import fs from "node:fs";
 import path from "node:path";
+import { fileURLToPath } from "node:url";
 import { loadEnvFile, loadConfig, bootstrap } from "../src/config.js";
 import { createStore } from "../src/store/index.js";
 import { App, VERSION } from "../src/app.js";
@@ -37,6 +38,50 @@ if (flags.tunnel) config.tunnel.enabled = true;
 
 const c = process.stdout.isTTY ? { dim: (s) => `\x1b[2m${s}\x1b[0m`, b: (s) => `\x1b[1m${s}\x1b[0m`, ok: (s) => `\x1b[32m${s}\x1b[0m`, bad: (s) => `\x1b[31m${s}\x1b[0m`, amber: (s) => `\x1b[33m${s}\x1b[0m` } : { dim: (s) => s, b: (s) => s, ok: (s) => s, bad: (s) => s, amber: (s) => s };
 
+import { TOOLS } from "../src/setup/snippets.js";
+import { serveMcp } from "../src/tools/mcp-server.js";
+
+if (cmd === "service") {
+  const { unit } = await import("../src/setup/service.js");
+  const text = unit(path.resolve(path.dirname(fileURLToPath(import.meta.url)), ".."));
+  if (!flags.write) console.log(text + "\n# Run with --write to save it, then:\n#   systemctl --user daemon-reload && systemctl --user enable --now uaks");
+  else {
+    const file = path.join(process.env.HOME, ".config/systemd/user/uaks.service");
+    fs.mkdirSync(path.dirname(file), { recursive: true });
+    fs.writeFileSync(file, text);
+    console.log(`Written to ${file}\nNow run:\n  systemctl --user daemon-reload && systemctl --user enable --now uaks`);
+  }
+  process.exit(0);
+}
+if (cmd === "mcp") {
+  await serveMcp(config.dataDir);
+  await new Promise(() => {}); // runs until the client closes stdin
+}
+if (cmd === "setup") {
+  const t = TOOLS[sub];
+  if (!t) {
+    console.log(`uaks setup <tool> [--key YOUR_KEY] [--url http://127.0.0.1:${config.port}] [--write]\n\ntools: ${Object.keys(TOOLS).join(", ")}`);
+    process.exit(sub ? 1 : 0);
+  }
+  const text = t.text({ base: String(flags.url || `http://127.0.0.1:${config.port || 8787}`).replace(/\/$/, ""), key: String(flags.key || "YOUR_UAKS_KEY") });
+  console.log(`# ${t.title}${t.file ? `  (${t.file})` : ""}\n${text}`);
+  if (flags.write && t.write) {
+    const file = t.file.replace("~", process.env.HOME);
+    const old = fs.existsSync(file) ? fs.readFileSync(file, "utf8") : "";
+    if (old.includes("[model_providers.uaks]")) console.log("\nAlready set up, nothing changed.");
+    else {
+      if (old) fs.copyFileSync(file, file + ".bak");
+      fs.mkdirSync(path.dirname(file), { recursive: true });
+      // a new top-level model line must come first in TOML, so UAKS's block goes before the old content
+      const at = old.search(/^\s*\[/m);
+      const top = at < 0 ? old : old.slice(0, at); // only top-level keys, not a model inside a [profile]
+      fs.writeFileSync(file, text.split("\n# then")[0] + "\n\n" + top.replace(/^model(_provider)?\s*=.*$/gm, "# $&") + (at < 0 ? "" : old.slice(at)));
+      console.log(`\nWritten to ${file} (backup: ${file}.bak).`);
+    }
+  }
+  process.exit(0);
+}
+
 const HELP = `horrorxUAKS ${VERSION}  HorrorX Unified API Key System
 
   uaks init [--firebase]            create .env with a master key and an admin token
@@ -49,6 +94,9 @@ const HELP = `horrorxUAKS ${VERSION}  HorrorX Unified API Key System
   uaks provider list
   uaks key add <provider> <key...>
   uaks client new [label] [--rpm N] create a client key for an agent (shown once)
+  uaks setup <tool>                 config for Codex, Claude Code, Gemini, VS Code, Zed, ZCode, Cursor, Continue, OpenCode...
+  uaks service [--write]            start UAKS at login (systemd user service)
+  uaks mcp                          run UAKS tools and skills as an MCP server (stdio)
   uaks status                       providers, keys and clients at a glance
   uaks tunnel install               download cloudflared into the data directory
 

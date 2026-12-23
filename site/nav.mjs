@@ -11,6 +11,8 @@ export const NAV = [
       { src: "docs/multi-route.md", slug: "multi-route" },
       { src: "docs/agent.md", slug: "agent" },
       { src: "docs/inline-route.md", slug: "inline-route" },
+      { src: "docs/connect-tools.md", slug: "connect-tools" },
+      { src: "docs/safety-and-ops.md", slug: "safety-and-ops" },
       { src: "docs/GUIDE.md", slug: "guide" },
       { src: "docs/PROVIDERS.md", slug: "provider-notes" },
     ],

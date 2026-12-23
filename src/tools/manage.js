@@ -9,6 +9,26 @@ import { listSkills } from "./skills.js";
 import { startInstall, jobOf } from "./jobs.js";
 
 const NAME = /^[\w-]{1,32}$/;
+const SECRET_FLAG = /(key|token|secret|password|passwd|auth)/i;
+
+/** arguments often carry tokens, so values after secret-looking flags are hidden */
+export function maskArgs(args = []) {
+  let hide = false;
+  return args.map((a) => {
+    a = String(a);
+    if (hide) return ((hide = false), "•••");
+    const eq = a.indexOf("=");
+    if (eq > 0 && SECRET_FLAG.test(a.slice(0, eq))) return a.slice(0, eq + 1) + "•••";
+    if (a.startsWith("-") && SECRET_FLAG.test(a)) hide = true;
+    return a;
+  }).join(" ");
+}
+
+const HOST = /^(localhost|127(\.\d+){3}|\[::1\])(:\d+)?$/i;
+const PROXY = ["cf-connecting-ip", "cf-ray", "x-forwarded-for", "x-real-ip", "forwarded", "via"];
+
+/** commands are run from these settings, so only the computer itself may change them */
+export const isLocalRequest = (req) => HOST.test(req.headers.host || "") && !PROXY.some((h) => req.headers[h]) && /^(::1|127\.|::ffff:127\.)/.test(req.socket.remoteAddress || "");
 
 function writeServers(dir, servers) {
   fs.writeFileSync(path.join(dir, "mcp.json"), JSON.stringify({ mcpServers: servers }, null, 2), { mode: 0o600 });
@@ -22,7 +42,7 @@ export async function managePlugins(app, method, p, body) {
   if (method === "GET") {
     const tools = (await mcpTools(dir)).map((t) => t.name);
     // env values may hold secrets, so only names, commands and arguments are returned
-    const servers = Object.entries(readServers(dir)).map(([name, s]) => ({ name, command: [s.command, ...(s.args || [])].join(" "), tools: tools.filter((t) => t.startsWith(name + "__")) }));
+    const servers = Object.entries(readServers(dir)).map(([name, s]) => ({ name, command: [s.command, maskArgs(s.args)].join(" "), tools: tools.filter((t) => t.startsWith(name + "__")) }));
     const skills = listSkills(path.join(dir, "skills"));
     return { servers, skillCount: skills.length, job: jobOf(dir) };
   }

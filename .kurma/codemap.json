@@ -1,0 +1,1162 @@
+{
+    "entries": [
+        {
+            "path": "CHANGELOG.md",
+            "symbols": [
+                "Changelog",
+                "Unreleased",
+                "0.1.0 - 2026-12-06"
+            ]
+        },
+        {
+            "path": "CODE_OF_CONDUCT.md",
+            "symbols": [
+                "Contributor Covenant Code of Conduct",
+                "Our Pledge",
+                "Our Standards",
+                "Enforcement Responsibilities",
+                "Scope",
+                "Enforcement",
+                "Enforcement Guidelines",
+                "Attribution"
+            ]
+        },
+        {
+            "path": "CONTRIBUTING.md",
+            "symbols": [
+                "Contributing",
+                "Ways to help",
+                "Ground rules",
+                "Set up",
+                "Tests",
+                "Adding a provider",
+                "Documentation and website",
+                "Code style",
+                "Commits and pull requests",
+                "Reviews",
+                "License"
+            ]
+        },
+        {
+            "path": "README.md",
+            "symbols": [
+                "horrorxUAKS",
+                "Multi-model orchestration",
+                "Why",
+                "Quick start",
+                "What it does",
+                "Documentation",
+                "Contributing",
+                "Tests",
+                "License"
+            ]
+        },
+        {
+            "path": "SECURITY.md",
+            "symbols": [
+                "Security policy",
+                "Reporting a vulnerability",
+                "What to expect",
+                "Supported versions",
+                "What counts as a vulnerability",
+                "How the project protects keys",
+                "Safe harbor",
+                "Keeping your own installation safe"
+            ]
+        },
+        {
+            "path": "SUPPORT.md",
+            "symbols": [
+                "Getting help",
+                "Still stuck?"
+            ]
+        },
+        {
+            "path": "helo.md",
+            "symbols": [
+                "Hello"
+            ]
+        },
+        {
+            "path": "run.kurma",
+            "symbols": [
+            ]
+        },
+        {
+            "path": "bin/uaks.js",
+            "symbols": [
+                "openApp",
+                "main",
+                "init",
+                "start",
+                "doctor",
+                "printVerify",
+                "verifyCmd",
+                "migrateCmd",
+                "reportLocalVault",
+                "presets",
+                "providerCmd",
+                "keyCmd",
+                "clientCmd",
+                "status"
+            ]
+        },
+        {
+            "path": "docs/GUIDE.md",
+            "symbols": [
+                "horrorxUAKS guide",
+                "1. The four words you need",
+                "2. Install and first start",
+                "3. Get provider keys",
+                "4. Add providers and keys",
+                "5. Make routes (fallback chains)",
+                "6. Create a client key and connect an agent",
+                "7. Sync with Firebase",
+                "8. Get a public URL with Cloudflare",
+                "9. Keep it running",
+                "10. When something goes wrong",
+                "11. Looking after your keys"
+            ]
+        },
+        {
+            "path": "docs/PROVIDERS.md",
+            "symbols": [
+                "Providers",
+                "Gateways and routers",
+                "Free tiers and credits",
+                "Fast inference",
+                "Model makers",
+                "Asia model makers",
+                "Local and self-hosted",
+                "Custom",
+                "Something missing?"
+            ]
+        },
+        {
+            "path": "docs/README.md",
+            "symbols": [
+                "Documentation"
+            ]
+        },
+        {
+            "path": "docs/admin-api.md",
+            "symbols": [
+                "Admin API",
+                "Authentication",
+                "Read",
+                "Providers",
+                "Provider keys",
+                "Clients",
+                "Routes",
+                "Settings",
+                "Try and verify",
+                "Errors"
+            ]
+        },
+        {
+            "path": "docs/agent.md",
+            "symbols": [
+                "uaks/agent: tools, skills and MCP",
+                "Skills",
+                "MCP servers"
+            ]
+        },
+        {
+            "path": "docs/agents.md",
+            "symbols": [
+                "Connect any CLI or agent",
+                "Claude Code",
+                "Codex CLI (`~/.codex/config.toml`)",
+                "Other OpenAI-compatible tools",
+                "Gemini CLI",
+                "Any format, any provider",
+                "Limits"
+            ]
+        },
+        {
+            "path": "docs/architecture.md",
+            "symbols": [
+                "Architecture",
+                "The pieces",
+                "Life of a request",
+                "The key pool",
+                "Data model",
+                "The vault",
+                "Stores",
+                "The web UI",
+                "The tunnel",
+                "Tests"
+            ]
+        },
+        {
+            "path": "docs/auto-route.md",
+            "symbols": [
+                "uaks/auto: multi-model orchestration",
+                "Client key limits",
+                "Free models"
+            ]
+        },
+        {
+            "path": "docs/cli.md",
+            "symbols": [
+                "Command line",
+                "Commands",
+                "Examples",
+                "first run",
+                "add providers from a script",
+                "add one more key later",
+                "create a client key with a limit",
+                "Firebase",
+                "Notes",
+                "Exit codes"
+            ]
+        },
+        {
+            "path": "docs/clients.md",
+            "symbols": [
+                "Client keys",
+                "Create one",
+                "Using a client key",
+                "Limits",
+                "Manage",
+                "Good habits"
+            ]
+        },
+        {
+            "path": "docs/cloudflare-tunnel.md",
+            "symbols": [
+                "Cloudflare tunnel",
+                "Quick tunnel or named tunnel",
+                "What `uaks` does for you",
+                "What is exposed",
+                "Troubleshooting"
+            ]
+        },
+        {
+            "path": "docs/concepts.md",
+            "symbols": [
+                "How it works",
+                "The four words",
+                "Which model does a request use?",
+                "What happens when something goes wrong",
+                "Key selection",
+                "What is stored, and where",
+                "Response headers"
+            ]
+        },
+        {
+            "path": "docs/configuration.md",
+            "symbols": [
+                "Configuration",
+                "Environment variables",
+                "Settings (web UI)",
+                "Files in the data directory",
+                "Limits",
+                "Presets"
+            ]
+        },
+        {
+            "path": "docs/connect-agents.md",
+            "symbols": [
+                "Connect an agent",
+                "SDKs",
+                "Environment variables",
+                "Tools",
+                "Local or public address?",
+                "What is supported",
+                "Check it from a terminal"
+            ]
+        },
+        {
+            "path": "docs/deployment.md",
+            "symbols": [
+                "Deployment",
+                "Requirements",
+                "Run in the foreground",
+                "Run in the background",
+                "Kaggle and Colab",
+                "A server",
+                "What survives a restart",
+                "Backups",
+                "Updating",
+                "Run several instances"
+            ]
+        },
+        {
+            "path": "docs/faq.md",
+            "symbols": [
+                "FAQ",
+                "Basics",
+                "Using it",
+                "Keys and security",
+                "Setup",
+                "Behaviour",
+                "Contributing"
+            ]
+        },
+        {
+            "path": "docs/firebase.md",
+            "symbols": [
+                "Firebase sync",
+                "Set it up",
+                "Check that your keys are really in Firebase",
+                "You already had keys before turning on Firebase",
+                "A second machine",
+                "What Firebase holds",
+                "Gateways sharing a vault",
+                "Troubleshooting"
+            ]
+        },
+        {
+            "path": "docs/getting-started.md",
+            "symbols": [
+                "Getting started",
+                "What you need",
+                "1. Get the code and start it",
+                "2. Add a provider and its keys",
+                "3. Make a route",
+                "4. Point an agent at it",
+                "5. Check your setup",
+                "Where to go next"
+            ]
+        },
+        {
+            "path": "docs/http-api.md",
+            "symbols": [
+                "HTTP API",
+                "Authentication",
+                "Endpoints",
+                "The model field",
+                "Streaming",
+                "Response headers",
+                "Errors",
+                "`GET /v1/models`",
+                "`GET /.well-known/uaks`",
+                "CORS",
+                "Example",
+                "Not supported"
+            ]
+        },
+        {
+            "path": "docs/maintaining.md",
+            "symbols": [
+                "Maintaining the repository",
+                "First-time setup",
+                "The website",
+                "Keeping the providers page current",
+                "Making a release",
+                "Dependabot"
+            ]
+        },
+        {
+            "path": "docs/multi-route.md",
+            "symbols": [
+                "uaks/multi: several models, one task"
+            ]
+        },
+        {
+            "path": "docs/providers.md",
+            "symbols": [
+                "Providers",
+                "Gateways and routers",
+                "Free tiers and credits",
+                "Fast inference",
+                "Model makers",
+                "Asia model makers",
+                "Local and self-hosted",
+                "Custom",
+                "Something missing?"
+            ]
+        },
+        {
+            "path": "docs/recipes.md",
+            "symbols": [
+                "Recipes: make any agent work infinitely",
+                "Free first, paid last",
+                "Many accounts, one provider",
+                "The same open model on three hosts",
+                "Coding agent",
+                "Agents that hard-code a model name",
+                "One client key per agent",
+                "Keep it up when your laptop sleeps",
+                "Chain models without setup",
+                "Local model as the last resort"
+            ]
+        },
+        {
+            "path": "docs/routes.md",
+            "symbols": [
+                "Routes and fallback",
+                "Create one",
+                "How a request travels through a route",
+                "Without a route",
+                "Fallback route for unknown names",
+                "Route design tips",
+                "Editing and removing"
+            ]
+        },
+        {
+            "path": "docs/security.md",
+            "symbols": [
+                "Security",
+                "What is protected, and how",
+                "The web UI",
+                "Tampering with the stored configuration",
+                "Who can do what",
+                "Recommendations",
+                "Known limits",
+                "Reporting a vulnerability"
+            ]
+        },
+        {
+            "path": "docs/troubleshooting.md",
+            "symbols": [
+                "Troubleshooting and errors",
+                "What your agent sees",
+                "In the UI and CLI",
+                "Keys keep getting disabled or cooling down",
+                "Slow first token",
+                "Still stuck?"
+            ]
+        },
+        {
+            "path": "docs/web-ui.md",
+            "symbols": [
+                "The web UI",
+                "Overview",
+                "Providers",
+                "Routes",
+                "Clients",
+                "Connect an agent",
+                "Settings",
+                "On a phone",
+                "Local only while a tunnel is on"
+            ]
+        },
+        {
+            "path": "scripts/add-skills.mjs",
+            "symbols": [
+            ]
+        },
+        {
+            "path": "scripts/capture-screenshots.py",
+            "symbols": [
+                "shot"
+            ]
+        },
+        {
+            "path": "scripts/gen-providers-doc.mjs",
+            "symbols": [
+                "render"
+            ]
+        },
+        {
+            "path": "scripts/set-repo.mjs",
+            "symbols": [
+                "setRepo"
+            ]
+        },
+        {
+            "path": "site/build.mjs",
+            "symbols": [
+                "describe",
+                "render",
+                "head",
+                "topbar",
+                "footer",
+                "sidebar",
+                "docPage",
+                "searchEntries"
+            ]
+        },
+        {
+            "path": "site/landing.mjs",
+            "symbols": [
+                "landingBody"
+            ]
+        },
+        {
+            "path": "site/nav.mjs",
+            "symbols": [
+            ]
+        },
+        {
+            "path": "src/admin.js",
+            "symbols": [
+                "modelList",
+                "readObject",
+                "handleAdmin"
+            ]
+        },
+        {
+            "path": "src/app.js",
+            "symbols": [
+                "cleanBaseUrl",
+                "App"
+            ]
+        },
+        {
+            "path": "src/config.js",
+            "symbols": [
+                "loadEnvFile",
+                "loadConfig",
+                "bootstrap"
+            ]
+        },
+        {
+            "path": "src/crypto.js",
+            "symbols": [
+                "Vault",
+                "safeEqual"
+            ]
+        },
+        {
+            "path": "src/http.js",
+            "symbols": [
+                "sendJson",
+                "readJson"
+            ]
+        },
+        {
+            "path": "src/index.js",
+            "symbols": [
+            ]
+        },
+        {
+            "path": "src/migrate.js",
+            "symbols": [
+                "migrate",
+                "missingIn",
+                "openLocalVault",
+                "inspectLocalVault",
+                "importLocalVault"
+            ]
+        },
+        {
+            "path": "src/server.js",
+            "symbols": [
+                "corsHeaders",
+                "listModels",
+                "handleProxy",
+                "serveUi",
+                "createServer"
+            ]
+        },
+        {
+            "path": "src/tunnel.js",
+            "symbols": [
+                "findCloudflared",
+                "installCloudflared",
+                "Tunnel"
+            ]
+        },
+        {
+            "path": "src/util.js",
+            "symbols": [
+                "HttpError",
+                "clip",
+                "safeJson",
+                "parseDuration",
+                "globToRegExp"
+            ]
+        },
+        {
+            "path": "test/access.test.js",
+            "symbols": [
+            ]
+        },
+        {
+            "path": "test/agent.test.js",
+            "symbols": [
+            ]
+        },
+        {
+            "path": "test/auto.test.js",
+            "symbols": [
+            ]
+        },
+        {
+            "path": "test/bughunt.test.js",
+            "symbols": [
+            ]
+        },
+        {
+            "path": "test/bughunt2.test.js",
+            "symbols": [
+            ]
+        },
+        {
+            "path": "test/compat.test.js",
+            "symbols": [
+            ]
+        },
+        {
+            "path": "test/content.test.js",
+            "symbols": [
+            ]
+        },
+        {
+            "path": "test/core.test.js",
+            "symbols": [
+                "makePool"
+            ]
+        },
+        {
+            "path": "test/free.test.js",
+            "symbols": [
+            ]
+        },
+        {
+            "path": "test/gateway.test.js",
+            "symbols": [
+            ]
+        },
+        {
+            "path": "test/localvault.test.js",
+            "symbols": [
+                "makeLocal"
+            ]
+        },
+        {
+            "path": "test/mcp.test.js",
+            "symbols": [
+            ]
+        },
+        {
+            "path": "test/multi.test.js",
+            "symbols": [
+            ]
+        },
+        {
+            "path": "test/plugins.test.js",
+            "symbols": [
+            ]
+        },
+        {
+            "path": "test/presets.test.js",
+            "symbols": [
+            ]
+        },
+        {
+            "path": "test/repo.test.js",
+            "symbols": [
+            ]
+        },
+        {
+            "path": "test/site.test.js",
+            "symbols": [
+            ]
+        },
+        {
+            "path": "test/store.test.js",
+            "symbols": [
+            ]
+        },
+        {
+            "path": "test/streaming.test.js",
+            "symbols": [
+            ]
+        },
+        {
+            "path": "test/upstream.test.js",
+            "symbols": [
+            ]
+        },
+        {
+            "path": "test/verify.test.js",
+            "symbols": [
+            ]
+        },
+        {
+            "path": "testkit/fake-firestore.js",
+            "symbols": [
+                "FakeCloud"
+            ]
+        },
+        {
+            "path": "testkit/helpers.js",
+            "symbols": [
+                "mockUpstream",
+                "startGateway"
+            ]
+        },
+        {
+            "path": "testkit/seed.mjs",
+            "symbols": [
+            ]
+        },
+        {
+            "path": "web/app.js",
+            "symbols": [
+                "h",
+                "ago",
+                "countdown",
+                "toast",
+                "copyText",
+                "api",
+                "modal",
+                "showLogin",
+                "showShell",
+                "refresh",
+                "head",
+                "keyChip",
+                "statusChip",
+                "drawPulse",
+                "pollStats",
+                "endpoints",
+                "triesBlock",
+                "recentTable"
+            ]
+        },
+        {
+            "path": "web/auto.js",
+            "symbols": [
+                "api"
+            ]
+        },
+        {
+            "path": "site/assets/site.js",
+            "symbols": [
+                "fallback",
+                "select",
+                "load",
+                "esc",
+                "search",
+                "snippet",
+                "show",
+                "open"
+            ]
+        },
+        {
+            "path": "src/agent/index.js",
+            "symbols": [
+                "agentDispatch"
+            ]
+        },
+        {
+            "path": "src/auto/classify.js",
+            "symbols": [
+                "lastUserText",
+                "classify"
+            ]
+        },
+        {
+            "path": "src/auto/config.js",
+            "symbols": [
+                "cleanAuto"
+            ]
+        },
+        {
+            "path": "src/auto/council.js",
+            "symbols": [
+                "council"
+            ]
+        },
+        {
+            "path": "src/auto/index.js",
+            "symbols": [
+                "autoDispatch"
+            ]
+        },
+        {
+            "path": "src/auto/plan.js",
+            "symbols": [
+                "plan"
+            ]
+        },
+        {
+            "path": "src/auto/validate.js",
+            "symbols": [
+                "validateAuto"
+            ]
+        },
+        {
+            "path": "src/compat/anthropic-in.js",
+            "symbols": [
+                "fromAnthropic"
+            ]
+        },
+        {
+            "path": "src/compat/anthropic-out.js",
+            "symbols": [
+                "toAnthropic"
+            ]
+        },
+        {
+            "path": "src/compat/anthropic-stream.js",
+            "symbols": [
+                "anthropicStream"
+            ]
+        },
+        {
+            "path": "src/compat/events.js",
+            "symbols": [
+                "collector"
+            ]
+        },
+        {
+            "path": "src/compat/gemini.js",
+            "symbols": [
+                "fromGemini",
+                "toGemini",
+                "geminiStream"
+            ]
+        },
+        {
+            "path": "src/compat/handler.js",
+            "symbols": [
+                "handleCompat"
+            ]
+        },
+        {
+            "path": "src/compat/model.js",
+            "symbols": [
+            ]
+        },
+        {
+            "path": "src/compat/responses-in.js",
+            "symbols": [
+                "fromResponses"
+            ]
+        },
+        {
+            "path": "src/compat/responses-out.js",
+            "symbols": [
+                "toResponses"
+            ]
+        },
+        {
+            "path": "src/compat/responses-stream.js",
+            "symbols": [
+                "responsesStream",
+                "text",
+                "tool"
+            ]
+        },
+        {
+            "path": "src/compat/util.js",
+            "symbols": [
+            ]
+        },
+        {
+            "path": "src/compat/web.js",
+            "symbols": [
+            ]
+        },
+        {
+            "path": "src/core/access.js",
+            "symbols": [
+                "narrow"
+            ]
+        },
+        {
+            "path": "src/core/adapt.js",
+            "symbols": [
+                "adaptPayload"
+            ]
+        },
+        {
+            "path": "src/core/idle.js",
+            "symbols": [
+                "idleReader"
+            ]
+        },
+        {
+            "path": "src/core/pool.js",
+            "symbols": [
+                "cooldownFromHeaders",
+                "Pool"
+            ]
+        },
+        {
+            "path": "src/core/router.js",
+            "symbols": [
+                "resolveChain",
+                "isContentRejection",
+                "classify",
+                "failure",
+                "sniffError",
+                "usageOf",
+                "tryOnce",
+                "dispatch",
+                "dispatchChain",
+                "runChain",
+                "buildFailure",
+                "pumpStream"
+            ]
+        },
+        {
+            "path": "src/core/sse.js",
+            "symbols": [
+                "pieces",
+                "completionToChunks",
+                "textCompletionToChunks",
+                "toSse"
+            ]
+        },
+        {
+            "path": "src/core/stats.js",
+            "symbols": [
+                "Stats",
+                "Limiter"
+            ]
+        },
+        {
+            "path": "src/free/dead.js",
+            "symbols": [
+                "markDead"
+            ]
+        },
+        {
+            "path": "src/free/repair.js",
+            "symbols": [
+                "repair"
+            ]
+        },
+        {
+            "path": "src/free/tools.js",
+            "symbols": [
+                "emulate",
+                "parseCalls"
+            ]
+        },
+        {
+            "path": "src/free/trim.js",
+            "symbols": [
+                "trim"
+            ]
+        },
+        {
+            "path": "src/multi/advisors.js",
+            "symbols": [
+                "askAdvisors"
+            ]
+        },
+        {
+            "path": "src/multi/brief.js",
+            "symbols": [
+                "withBrief"
+            ]
+        },
+        {
+            "path": "src/multi/check.js",
+            "symbols": [
+                "looksBroken"
+            ]
+        },
+        {
+            "path": "src/multi/config.js",
+            "symbols": [
+            ]
+        },
+        {
+            "path": "src/multi/history.js",
+            "symbols": [
+                "plainHistory"
+            ]
+        },
+        {
+            "path": "src/multi/index.js",
+            "symbols": [
+                "multiDispatch"
+            ]
+        },
+        {
+            "path": "src/multi/review.js",
+            "symbols": [
+                "review"
+            ]
+        },
+        {
+            "path": "src/providers/presets.js",
+            "symbols": [
+            ]
+        },
+        {
+            "path": "src/store/base.js",
+            "symbols": [
+                "CachedStore"
+            ]
+        },
+        {
+            "path": "src/store/file.js",
+            "symbols": [
+                "FileStore"
+            ]
+        },
+        {
+            "path": "src/store/firestore.js",
+            "symbols": [
+                "FirestoreStore"
+            ]
+        },
+        {
+            "path": "src/store/index.js",
+            "symbols": [
+                "createStore"
+            ]
+        },
+        {
+            "path": "src/tools/calc.js",
+            "symbols": [
+                "calculate"
+            ]
+        },
+        {
+            "path": "src/tools/index.js",
+            "symbols": [
+                "allTools"
+            ]
+        },
+        {
+            "path": "src/tools/install.js",
+            "symbols": [
+                "installSkills"
+            ]
+        },
+        {
+            "path": "src/tools/jobs.js",
+            "symbols": [
+                "startInstall"
+            ]
+        },
+        {
+            "path": "src/tools/manage.js",
+            "symbols": [
+                "writeServers",
+                "managePlugins"
+            ]
+        },
+        {
+            "path": "src/tools/mcp.js",
+            "symbols": [
+                "start",
+                "readServers",
+                "reloadMcp",
+                "connect",
+                "mcpTools"
+            ]
+        },
+        {
+            "path": "src/tools/skills.js",
+            "symbols": [
+                "listSkills",
+                "readAll",
+                "searchSkills",
+                "readSkill"
+            ]
+        },
+        {
+            "path": "src/tools/web.js",
+            "symbols": [
+                "parseDuck",
+                "webSearch",
+                "assertPublic",
+                "fetchPage"
+            ]
+        },
+        {
+            "path": "src/upstream/anthropic-stream.js",
+            "symbols": [
+                "chatReader",
+                "convert"
+            ]
+        },
+        {
+            "path": "src/upstream/anthropic.js",
+            "symbols": [
+                "toMessages",
+                "fromMessage"
+            ]
+        },
+        {
+            "path": "web/auto/api.js",
+            "symbols": [
+                "api"
+            ]
+        },
+        {
+            "path": "web/auto/card.js",
+            "symbols": [
+                "card"
+            ]
+        },
+        {
+            "path": "web/auto/catalog.js",
+            "symbols": [
+            ]
+        },
+        {
+            "path": "web/auto/chips.js",
+            "symbols": [
+                "chips"
+            ]
+        },
+        {
+            "path": "web/auto/dom.js",
+            "symbols": [
+                "h",
+                "say"
+            ]
+        },
+        {
+            "path": "web/auto/main.js",
+            "symbols": [
+                "draw",
+                "setModels"
+            ]
+        },
+        {
+            "path": "web/auto/multi.js",
+            "symbols": [
+                "drawMulti",
+                "bindMulti"
+            ]
+        },
+        {
+            "path": "web/auto/picker.js",
+            "symbols": [
+                "picker",
+                "render"
+            ]
+        },
+        {
+            "path": "web/auto/tools.js",
+            "symbols": [
+                "exportFile",
+                "importFile"
+            ]
+        },
+        {
+            "path": "web/plugins/main.js",
+            "symbols": [
+                "load"
+            ]
+        },
+        {
+            "path": "web/plugins/mcp.js",
+            "symbols": [
+                "drawServers",
+                "bindMcp"
+            ]
+        },
+        {
+            "path": "web/plugins/skills.js",
+            "symbols": [
+                "drawSkills",
+                "show",
+                "follow",
+                "bindSkills"
+            ]
+        },
+        {
+            "path": "web/plugins/toast.js",
+            "symbols": [
+                "toast",
+                "busy"
+            ]
+        }
+    ],
+    "fileCount": 145,
+    "updatedAt": "2026-12-19T07:13:17Z"
+}

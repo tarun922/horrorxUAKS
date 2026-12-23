@@ -11,6 +11,7 @@ import { events, collector } from "./events.js";
 import { anthropicStream } from "./anthropic-stream.js";
 import { responsesStream } from "./responses-stream.js";
 import { fromGemini, toGemini, geminiStream } from "./gemini.js";
+import { detectApp } from "./profile.js";
 import { wantsWeb } from "./web.js";
 
 const FIXED = new Set(["/v1/messages", "/v1/messages/count_tokens", "/v1/responses"]);
@@ -58,9 +59,9 @@ export async function handleCompat(app, req, res, path, cors) {
     res.writeHead(200, { ...cors, "content-type": "text/event-stream; charset=utf-8", "cache-control": "no-cache" });
     ping = setInterval(() => res.write(": uaks keep-alive\n\n"), 10_000);
   }
-  const record = (extra) => app.stats.record({ client: client.label, route: clip(chat.model, 80), ms: Date.now() - t0, stream: wantStream, ...extra });
+  const record = (extra) => app.stats.record({ client: client.label, agent: detectApp(req), route: clip(chat.model, 80), ms: Date.now() - t0, stream: wantStream, ...extra });
   try {
-    const r = await dispatch(app, { path: "/chat/completions", body: { ...chat, stream: wantStream }, signal: ac.signal, stream: wantStream, allowed: client.models });
+    const r = await dispatch(app, { path: "/chat/completions", body: { ...chat, stream: wantStream }, signal: ac.signal, stream: wantStream, allowed: client.models, client: client.label });
     upstream = r.out.reader;
     if (res.destroyed) upstream?.cancel().catch(() => {});
     const writer = wantStream && (kind === "gemini" ? geminiStream(res) : kind === "anthropic" ? anthropicStream(res, asked) : responsesStream(res, custom));

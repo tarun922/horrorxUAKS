@@ -1,10 +1,16 @@
 import { HttpError, safeJson, clip } from "./util.js";
 import { dispatch, attemptDetail } from "./core/router.js";
-import { managePlugins } from "./tools/manage.js";
-import { isTunneled } from "./server.js";
+import { managePlugins, isLocalRequest } from "./tools/manage.js";
 import { readJson, sendJson } from "./http.js";
 import { DEFAULT_AUTO, cleanAuto } from "./auto/config.js";
 import { plan } from "./auto/plan.js";
+import { bench } from "./tune/bench.js";
+import { suggest } from "./tune/rank.js";
+import { allTools } from "./tools/index.js";
+import { DEFAULT_SAFETY } from "./safety/config.js";
+import { snapshot as budgetSnapshot } from "./safety/budget.js";
+import { snapshot as healthSnapshot } from "./health/index.js";
+import { list as listApprovals, decide as decideApproval } from "./safety/approvals.js";
 
 const splitKeys = (v) =>
   (Array.isArray(v) ? v : [v])
@@ -40,7 +46,7 @@ export async function handleAdmin(app, req, res, url) {
 
   if (p === "/plugins" || p.startsWith("/plugins/")) {
     // adding a server means running a command, so never through the public tunnel
-    if (m !== "GET" && p !== "/plugins/search" && isTunneled(req)) throw new HttpError(403, "Plugins can only be changed on the computer that runs UAKS.");
+    if (m !== "GET" && p !== "/plugins/search" && !isLocalRequest(req)) throw new HttpError(403, "Plugins can only be changed on the computer that runs UAKS.");
     return ok(await managePlugins(app, m, p, m === "POST" ? await readObject(req) : {}));
   }
   if (m === "GET" && p === "/auto") {
@@ -52,6 +58,21 @@ export async function handleAdmin(app, req, res, url) {
     await Promise.all([...app.providers.values()].filter((pr) => pr.enabled !== false).map((pr) => app.refreshModels(pr.id).catch(() => failed.push(pr.id))));
     return ok({ models: modelList(app), failed });
   }
+  if (m === "POST" && p === "/auto/tune") {
+    const b = await readObject(req);
+    const models = (Array.isArray(b.models) ? b.models : []).map(String).filter((x) => app.aliases.has(x) || app.providers.has(x.split("/")[0]));
+    if (!models.length) throw new HttpError(400, "Choose at least one model to test.");
+    // stop testing if the page is closed, so quota is not spent for nobody
+    const stop = new AbortController();
+    res.on("close", () => !res.writableEnded && stop.abort());
+    const results = await bench(app, models, dispatch, stop.signal);
+    return ok({ results, suggested: suggest(cleanAuto(b.auto || app.settings.auto || DEFAULT_AUTO), results) });
+  }
+  if (m === "GET" && p === "/safety") {
+    const names = (await allTools(app)).map((t) => t.name);
+    return ok({ safety: app.settings.safety || DEFAULT_SAFETY, clients: [...app.clients.values()].map((c) => c.label), tools: names, usage: budgetSnapshot(app), approvals: listApprovals(app), health: healthSnapshot(app) });
+  }
+  if (m === "POST" && (g = p.match(/^\/approvals\/([\w-]+)$/))) return ok({ done: decideApproval(app, g[1], (await readObject(req)).allow === true) });
   if (m === "POST" && p === "/auto/preview") {
     const b = await readObject(req);
     const cfg = cleanAuto(b.auto);

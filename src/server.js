@@ -5,6 +5,8 @@ import { fileURLToPath } from "node:url";
 import { HttpError, errorBody, matchesAny, clip } from "./util.js";
 import { dispatch, pumpStream, uaksHeaders, attemptDetail } from "./core/router.js";
 import { toSse } from "./core/sse.js";
+import { handleOllama, isOllama } from "./compat/ollama.js";
+import { detectApp } from "./compat/profile.js";
 import { handleCompat, isCompat } from "./compat/handler.js";
 import { handleAdmin } from "./admin.js";
 import { sendJson, readJson } from "./http.js";
@@ -27,6 +29,9 @@ const UI_FILES = {
   "/ui/auto/catalog.js": ["auto/catalog.js", "text/javascript; charset=utf-8"],
   "/ui/auto/picker.js": ["auto/picker.js", "text/javascript; charset=utf-8"],
   "/ui/auto/chips.js": ["auto/chips.js", "text/javascript; charset=utf-8"],
+  "/ui/safety": ["safety.html", "text/html; charset=utf-8"],
+  "/ui/safety/main.js": ["safety/main.js", "text/javascript; charset=utf-8"],
+  "/ui/auto/tune.js": ["auto/tune.js", "text/javascript; charset=utf-8"],
   "/ui/auto/inline.js": ["auto/inline.js", "text/javascript; charset=utf-8"],
   "/ui/auto/multi.js": ["auto/multi.js", "text/javascript; charset=utf-8"],
   "/ui/auto/main.js": ["auto/main.js", "text/javascript; charset=utf-8"],
@@ -61,9 +66,23 @@ function corsHeaders(app, req) {
   return h;
 }
 
-function listModels(app) {
+const CAPS = { context_length: 128000, max_output_tokens: 16384, capabilities: { tools: true, streaming: true, vision: true } };
+
+/** tools like VS Code read these fields; real limits depend on the model behind the route */
+export function listModels(app) {
+  const r = baseModels(app);
+  const known = (id) => {
+    const [pid, ...rest] = id.split("/");
+    return app.models.get(pid)?.ctx?.[rest.join("/")];
+  };
+  return { ...r, data: r.data.map((m) => ({ ...CAPS, ...(known(m.id) && { context_length: known(m.id) }), ...m })) };
+}
+
+function baseModels(app) {
   const created = Math.floor(Date.now() / 1000);
   const data = [];
+  data.push({ id: "uaks/embed", object: "model", created, owned_by: "uaks" });
+  data.push({ id: "uaks/raw", object: "model", created, owned_by: "uaks" });
   data.push({ id: "uaks/inline", object: "model", created, owned_by: "uaks" });
   data.push({ id: "uaks/agent", object: "model", created, owned_by: "uaks" });
   data.push({ id: "uaks/multi", object: "model", created, owned_by: "uaks" });
@@ -82,6 +101,8 @@ async function handleProxy(app, req, res, pathname, cors) {
   const client = app.authenticate(req);
   const body = await readJson(req, app.config.maxBodyBytes);
   if (!body || typeof body !== "object" || Array.isArray(body)) throw new HttpError(400, "The request body must be a JSON object.");
+  if (req.uaksModel && !body.model) body.model = req.uaksModel;
+  const agent = detectApp(req);
   const model = String(body.model ?? "");
   for (const part of model.split(",")) {
     if (!matchesAny(client.models, part.trim())) {
@@ -115,11 +136,11 @@ async function handleProxy(app, req, res, pathname, cors) {
   }
   let r;
   try {
-    r = await dispatch(app, { path: pathname.slice(3), body, signal: ac.signal, stream, allowed: client.models });
+    r = await dispatch(app, { path: pathname.slice(3), body, signal: ac.signal, stream, allowed: client.models, client: client.label });
   } catch (e) {
     stopKeepAlive();
     if (e.status !== 499) {
-      app.stats.record({ client: client.label, route: clip(model, 80), status: e.status || 500, ms: Date.now() - t0, attempts: e.extra?.attempts?.length || 0, stream, error: clip(e.message, 200), detail: e.detail || null });
+      app.stats.record({ client: client.label, agent, route: clip(model, 80), status: e.status || 500, ms: Date.now() - t0, attempts: e.extra?.attempts?.length || 0, stream, error: clip(e.message, 200), detail: e.detail || null });
     }
     if (committed) {
       if (!res.destroyed) {
@@ -134,7 +155,7 @@ async function handleProxy(app, req, res, pathname, cors) {
   stopKeepAlive();
   const hdr = { ...cors, ...uaksHeaders(r) };
   const rec = (status, usage) =>
-    app.stats.record({ client: client.label, route: clip(model, 80), provider: r.provider.id, model: r.target.model, key: r.key.label, status, ms: Date.now() - t0, attempts: r.attempts.length, stream, tokens: usage?.total ?? null, detail: r.attempts.length > 1 ? attemptDetail(r.attempts) : null });
+    app.stats.record({ client: client.label, agent, route: clip(model, 80), provider: r.provider.id, model: r.target.model, key: r.key.label, status, ms: Date.now() - t0, attempts: r.attempts.length, stream, tokens: usage?.total ?? null, detail: r.attempts.length > 1 ? attemptDetail(r.attempts) : null });
   const head = (extra = {}) => {
     if (committed) res.write(`: uaks provider=${r.provider.id} model=${r.target.model} attempts=${r.attempts.length}\n\n`);
     else res.writeHead(200, { ...sseHead, ...hdr, ...extra });
@@ -186,7 +207,11 @@ export function createServer(app) {
     try {
       const url = new URL(req.url, "http://localhost");
       // some tools leave /v1 out of the base URL, others add it twice
-      let p = url.pathname.replace(/^\/v1\/v1\//, "/v1/");
+      let p = url.pathname.replace(/^\/v1\/v1\//, "/v1/").replace(/^\/openai\/v1\//, "/v1/");
+      // Azure-style address: the deployment name is the model
+      const az = p.match(/^\/openai\/deployments\/([^/]+)\/(chat\/completions|completions|embeddings)$/);
+      if (az) [p, req.uaksModel] = [`/v1/${az[2]}`, (() => { try { return decodeURIComponent(az[1]); } catch { throw new HttpError(400, "The deployment name in the address is not valid."); } })()];
+      if (req.headers["api-key"] && !req.headers.authorization) req.headers["x-api-key"] = req.headers["api-key"];
       if (/^\/(chat\/completions|completions|embeddings|models|messages(\/count_tokens)?|responses)$/.test(p)) p = "/v1" + p;
       const tunneled = isTunneled(req);
 
@@ -205,6 +230,7 @@ export function createServer(app) {
         app.authenticate(req);
         return sendJson(res, 200, listModels(app), cors);
       }
+      if (isOllama(p)) return await handleOllama(app, req, res, p, cors);
       if (isCompat(p)) {
         if (req.method !== "POST") throw new HttpError(405, "Use POST.");
         return await handleCompat(app, req, res, p, cors);

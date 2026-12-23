@@ -7,6 +7,7 @@ import { ID_RE, ALIAS_RE, HttpError, rid, slug, clip, clamp } from "./util.js";
 export const VERSION = "0.1.0";
 export const STRATEGIES = ["round-robin", "least-used", "random", "priority"];
 import { isAnthropicNative } from "./upstream/anthropic.js";
+import { cleanSafety } from "./safety/config.js";
 import { cleanTools } from "./tools/config.js";
 import { validateAuto } from "./auto/validate.js";
 import { cleanAuto } from "./auto/config.js";
@@ -317,6 +318,7 @@ export class App {
   // ---------- settings ----------
   async updateSettings(patch = {}) {
     const s = { ...this.settings };
+    if (patch.safety != null) s.safety = cleanSafety(patch.safety);
     if (patch.tools != null) s.tools = cleanTools(patch.tools);
     if (patch.auto != null) {
       s.auto = cleanAuto(patch.auto);
@@ -476,7 +478,12 @@ export class App {
     const j = await res.json().catch(() => null);
     const arr = Array.isArray(j) ? j : j?.data || j?.models || [];
     const ids = arr.map((m) => (typeof m === "string" ? m : m?.id || m?.name)).filter(Boolean).map(String);
-    const entry = { at: Date.now(), ids: [...new Set(ids)].sort().slice(0, 2000) };
+    const ctx = {};
+    for (const m of arr) {
+      const n = Number(m?.context_length || m?.context_window || m?.max_context_length || m?.inputTokenLimit);
+      if (m?.id && n > 0) ctx[m.id] = n;
+    }
+    const entry = { at: Date.now(), ids: [...new Set(ids)].sort().slice(0, 2000), ctx };
     this.models.set(providerId, entry);
     return entry;
   }

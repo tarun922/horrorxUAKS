@@ -11,6 +11,6 @@ export function validateAuto(app, cfg) {
     for (const t of c.targets) if (!known(t)) problems.push(`${c.name}: unknown target "${t}".`);
   }
   if (cfg.judge && !known(cfg.judge)) problems.push(`Unknown judge "${cfg.judge}".`);
-  for (const t of [...(cfg.multi?.models || []), cfg.multi?.lead, ...(cfg.inline?.models || [])].filter(Boolean)) if (!known(t)) problems.push(`unknown model "${t}".`);
+  for (const t of [...(cfg.multi?.models || []), cfg.multi?.lead, ...(cfg.inline?.models || []), ...(cfg.inline?.rawModels || []), ...(cfg.inline?.embedModels || [])].filter(Boolean)) if (!known(t)) problems.push(`unknown model "${t}".`);
   if (problems.length) throw new HttpError(400, problems.join(" "), { code: "invalid_auto_config" });
 }

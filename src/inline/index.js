@@ -2,6 +2,7 @@
 import { createHash } from "node:crypto";
 import { HttpError } from "../util.js";
 import { DEFAULT_INLINE } from "./config.js";
+import { sortByHealth } from "../health/index.js";
 import { cleanInsert } from "./clean.js";
 import { inlineMessages, split } from "./prompt.js";
 
@@ -20,8 +21,10 @@ export async function inlineDispatch(app, args, run) {
   const cfg = app.settings.auto?.inline || DEFAULT_INLINE;
   if (!cfg.models.length) throw new HttpError(400, "uaks/inline has no fast models yet. Add 2 or 3 small, fast ones (flash, mini, small, codestral) at /ui/auto.", { code: "inline_not_configured" });
   const { prefix, suffix } = split(args.body);
-  const key = createHash("sha1").update(`${cfg.models}\0${prefix.slice(-1500)}\0${suffix.slice(0, 300)}`).digest("hex");
-  if (cfg.cache && cache.has(key)) {
+  const key = createHash("sha1").update(`${cfg.models}\0${args.body.max_tokens ?? ""}\0${prefix.slice(-1500)}\0${suffix.slice(0, 300)}`).digest("hex");
+  // a key limited to some models must not be served what another model wrote
+  const shared = cfg.cache && !args.allow;
+  if (shared && cache.has(key)) {
     const hit = cache.get(key);
     cache.delete(key);
     cache.set(key, hit);
@@ -32,17 +35,18 @@ export async function inlineDispatch(app, args, run) {
   const signal = args.signal ? AbortSignal.any([args.signal, stop.signal]) : stop.signal;
   let timedOut = false;
   const timer = setTimeout(() => ((timedOut = true), stop.abort()), cfg.timeoutMs);
-  const racers = cfg.models.slice(0, cfg.race);
-  const body = { messages: inlineMessages(args.body), max_tokens: Math.min(args.body.max_tokens || cfg.maxTokens, cfg.maxTokens * 2), temperature: args.body.temperature ?? 0.2, stream: false };
+  const ordered = sortByHealth(app, cfg.models); // the fastest recent models race first
+  const racers = ordered.slice(0, cfg.race);
+  const body = { messages: inlineMessages(args.body), max_tokens: Math.min(Math.max(1, Number(args.body.max_tokens) || cfg.maxTokens), cfg.maxTokens * 2), temperature: args.body.temperature ?? 0.2, stream: false };
   const jobs = racers.map((m, i) =>
-    run(app, { ...args, path: "/chat/completions", signal, stream: false, body: { ...body, model: [m, ...cfg.models.filter((x) => !racers.includes(x))].join(",") } }).then((r) => {
+    run(app, { ...args, path: "/chat/completions", signal, stream: false, body: { ...body, model: [m, ...ordered.filter((x) => !racers.includes(x))].join(",") } }).then((r) => {
       const text = cleanInsert(JSON.parse(r.out.buf.toString("utf8")).choices?.[0]?.message?.content, prefix, suffix);
       if (!text.trim()) throw new Error("empty");
       return { r, text };
     }));
   try {
     const { r, text } = await Promise.any(jobs);
-    if (cfg.cache) {
+    if (shared) {
       cache.set(key, text);
       if (cache.size > 300) cache.delete(cache.keys().next().value);
     }
